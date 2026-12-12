@@ -29,7 +29,7 @@
     const stopMenu = startContextMenuGuard();
     const stopUpdate = startUpdateWatch({
       updater,
-      keyPrefix: 'fullwid',
+      keyPrefix: 'widfull',
       notify: (version) =>
         ui.toast(`新しいバージョン v${version} があります`, 'info', {
           label: '設定を開く',
@@ -37,7 +37,20 @@
         }),
     });
     void store.loadAll().catch((e) => ui.toast(String(e), 'error'));
+
+    const syncStatus = () => {
+      if (document.visibilityState === 'visible') {
+        void store.refreshStatus().catch(() => {});
+      }
+    };
+    const timer = setInterval(syncStatus, 1500);
+    document.addEventListener('visibilitychange', syncStatus);
+    window.addEventListener('focus', syncStatus);
+
     return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncStatus);
+      window.removeEventListener('focus', syncStatus);
       stopViewport();
       stopZoom();
       stopMenu();
@@ -87,7 +100,7 @@
   $effect(() => {
     if (!isAndroid) return;
     const nav = startBackNav({ depth: () => ui.depth(), back: () => ui.back() }, history, window, {
-      depthKey: 'fullwidDepth',
+      depthKey: 'widfullDepth',
     });
     $effect(() => {
       void ui.depth();

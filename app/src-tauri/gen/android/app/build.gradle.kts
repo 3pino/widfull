@@ -14,16 +14,16 @@ val tauriProperties = Properties().apply {
     }
 }
 
-val keyDir = File(System.getProperty("user.home"), ".config/fullwid-keys")
-val keystoreFile = System.getenv("FULLWID_KEYSTORE")?.let { file(it) }
+val keyDir = File(System.getProperty("user.home"), ".config/widfull-keys")
+val keystoreFile = System.getenv("WIDFULL_KEYSTORE")?.let { file(it) }
     ?: File(keyDir, "android.jks").takeIf { it.exists() }
-val keystorePassword = System.getenv("FULLWID_KEYSTORE_PASSWORD")
+val keystorePassword = System.getenv("WIDFULL_KEYSTORE_PASSWORD")
     ?: File(keyDir, "android.password").takeIf { it.exists() }?.readText()?.trim()
-val keyAliasName = System.getenv("FULLWID_KEY_ALIAS") ?: "fullwid"
+val keyAliasName = System.getenv("WIDFULL_KEY_ALIAS") ?: "widfull"
 
 android {
     compileSdk = 37
-    namespace = "dev.fullwid.app"
+    namespace = "dev.widfull.app"
     signingConfigs {
         if (keystoreFile != null && keystorePassword != null) {
             create("release") {
@@ -36,7 +36,7 @@ android {
     }
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
-        applicationId = "dev.fullwid.app"
+        applicationId = "dev.widfull.app"
         minSdk = 26
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()

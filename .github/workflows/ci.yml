@@ -72,5 +72,5 @@ jobs:
         run: npx tauri android build --debug --target aarch64 --apk
         working-directory: app
       - name: Kotlin unit tests
-        run: ./gradlew :tauri-plugin-fullwid:testDebugUnitTest :tauri-plugin-apk-updater:testDebugUnitTest
+        run: ./gradlew :tauri-plugin-widfull:testDebugUnitTest :tauri-plugin-apk-updater:testDebugUnitTest
         working-directory: app/src-tauri/gen/android

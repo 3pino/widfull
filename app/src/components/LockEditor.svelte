@@ -8,7 +8,7 @@
   import Toggle from '@3pino/ui-kit-web/Toggle.svelte';
   import { native } from '../lib/native';
   import { store } from '../lib/store.svelte';
-  import { createDefaultConfig, KIND_LABELS, type FullwidConfig, type LockItem } from '../lib/types';
+  import { createDefaultConfig, KIND_LABELS, type LockItem, type WidfullConfig } from '../lib/types';
   import { ui } from '../lib/ui.svelte';
   import ItemModal from './ItemModal.svelte';
   import Page from './Page.svelte';
@@ -26,7 +26,7 @@
     return out;
   });
 
-  async function updateConfig(next: FullwidConfig) {
+  async function updateConfig(next: WidfullConfig) {
     try {
       await store.saveConfig(next);
     } catch (e) {
@@ -91,16 +91,13 @@
   }
 </script>
 
-<Page title="ロック画面レイアウト">
-  {#snippet actions()}
-    <Button icon={RotateCcw} onclick={resetDefaults}>初期化</Button>
-    <Button variant="primary" icon={Plus} onclick={() => (editing = null)}>追加</Button>
-  {/snippet}
-
-  <div class="card">
-    <p class="small muted">
-      プレビューのアイテムをタップすると編集、空いているマスをタップするとその位置に追加できます。
-    </p>
+<Page title="ロック画面" header={false}>
+  <Section title="レイアウト">
+    <div class="row">
+      <p class="small muted grow">タップして編集、空いているマスをタップして追加</p>
+      <Button icon={RotateCcw} onclick={resetDefaults}>初期化</Button>
+      <Button variant="primary" icon={Plus} onclick={() => (editing = null)}>追加</Button>
+    </div>
 
     <div class="lock-preview-wrap">
       <div
@@ -123,10 +120,9 @@
           <button
             type="button"
             class="lock-tile"
+            class:lock-tile-plain={item.kind === 'clock' || item.kind === 'fingerprint'}
             style:grid-column="{item.col + 1} / span {item.colSpan}"
             style:grid-row="{item.row + 1} / span {item.rowSpan}"
-            style:background={item.transparent ? 'transparent' : undefined}
-            style:border-style={item.transparent ? 'dashed' : undefined}
             onclick={() => (editing = item)}
           >
             {#if item.kind === 'clock'}
@@ -135,6 +131,9 @@
             {:else if item.kind === 'notifications'}
               <strong>{item.label}</strong>
               <span class="lock-tile-sub">通知リスト（最大 {item.maxNotifications ?? 4} 件）</span>
+            {:else if item.kind === 'dismiss'}
+              <strong>{item.label}</strong>
+              <span class="lock-tile-badge">通常表示</span>
             {:else}
               <strong>{item.label}</strong>
               <span class="lock-tile-badge">
@@ -155,12 +154,70 @@
         {/if}
       </div>
     </div>
-  </div>
+  </Section>
 
-  <Section title="表示とセンサー設定">
+  <Section title="オーバーレイの動作">
+    <SettingRow
+      name="操作後にオーバーレイを閉じる"
+      description="アプリ・カメラ・アクション・ウィジェットの操作後にロック画面オーバーレイを消します"
+    >
+      {#snippet control()}
+        <Toggle
+          label="操作後にオーバーレイを閉じる"
+          checked={store.config.dismissOnAction}
+          onchange={(dismissOnAction) =>
+            void updateConfig({ ...store.config, dismissOnAction })}
+        />
+      {/snippet}
+    </SettingRow>
+
+    <SettingRow
+      name="音量キーでオーバーレイを閉じる"
+      description="ロック画面の表示中に音量ボタンを押すとオーバーレイを消します"
+    >
+      {#snippet control()}
+        <Toggle
+          label="音量キーでオーバーレイを閉じる"
+          checked={store.config.dismissOnVolumeKey}
+          onchange={(dismissOnVolumeKey) =>
+            void updateConfig({ ...store.config, dismissOnVolumeKey })}
+        />
+      {/snippet}
+    </SettingRow>
+
+    <SettingRow
+      name="電源の素早いオン/オフで非表示"
+      description="画面点灯の直後に電源ボタンで消灯・再点灯したときはオーバーレイを隠します"
+    >
+      {#snippet control()}
+        <Toggle
+          label="電源の素早いオン/オフで非表示"
+          checked={store.config.dismissOnPowerCycle}
+          onchange={(dismissOnPowerCycle) =>
+            void updateConfig({ ...store.config, dismissOnPowerCycle })}
+        />
+      {/snippet}
+    </SettingRow>
+  </Section>
+
+  <Section title="表示とセンサー">
+    <SettingRow name="背景の暗さ" description="100% で背後の純正ロック画面を完全に覆います">
+      {#snippet control()}
+        <Slider
+          label="背景の暗さ"
+          min={0}
+          max={100}
+          value={store.config.backgroundDim}
+          format={(v) => `${v}%`}
+          onchange={(backgroundDim) =>
+            void updateConfig({ ...store.config, backgroundDim })}
+        />
+      {/snippet}
+    </SettingRow>
+
     <SettingRow
       name="画面内指紋センサー (UDFPS) の穴あけ"
-      description="Pixel 等の指紋アイコン領域をオーバーレイで覆わず、そのままタッチを通します"
+      description="指紋アイコン領域をオーバーレイで覆わずタッチを通します"
     >
       {#snippet control()}
         <Toggle
@@ -193,20 +250,6 @@
         {/snippet}
       </SettingRow>
     {/if}
-
-    <SettingRow name="背景の暗さ">
-      {#snippet control()}
-        <Slider
-          label="背景の暗さ"
-          min={0}
-          max={95}
-          value={store.config.backgroundDim}
-          format={(v) => `${v}%`}
-          onchange={(backgroundDim) =>
-            void updateConfig({ ...store.config, backgroundDim })}
-        />
-      {/snippet}
-    </SettingRow>
   </Section>
 </Page>
 

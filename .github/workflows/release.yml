@@ -19,7 +19,7 @@ jobs:
       - id: create
         uses: 3pino/works/.github/actions/release-create@v0.14.0
         with:
-          app: fullwid
+          app: widfull
 
   android:
     needs: create-release
@@ -46,7 +46,7 @@ jobs:
         working-directory: app
       - uses: 3pino/works/.github/actions/android-apk@v0.14.0
         with:
-          app: fullwid
+          app: widfull
           version: ${{ needs.create-release.outputs.version }}
           project-path: app
           sdk-packages: platforms;android-36 platforms;android-37.0 build-tools;36.0.0

@@ -1,3 +1,5 @@
+/* 本体のスタイルの入り口。デザインは共有パッケージ @3pino/design-system（DESIGN.md）。
+   グラデーションや半透明・透過の面は使わず、すべて design-system の不透明トークンで構成する */
 @import '@3pino/design-system';
 
 :root {
@@ -18,6 +20,7 @@ textarea,
   user-select: text;
 }
 
+/* ---- 画面の枠（広い画面は左にナビ、モバイルは下にナビ） ---- */
 .shell {
   height: 100%;
   display: grid;
@@ -41,6 +44,7 @@ textarea,
   padding-bottom: max(env(safe-area-inset-bottom), var(--space-6));
 }
 
+/* ---- ページ ---- */
 .page {
   flex: 1;
   min-height: 0;
@@ -60,7 +64,7 @@ textarea,
   padding-top: max(env(safe-area-inset-top), var(--space-4));
 }
 .page-inner {
-  max-width: 760px;
+  max-width: 720px;
   margin: 0 auto;
   padding: var(--space-7);
   display: flex;
@@ -68,6 +72,7 @@ textarea,
   gap: var(--space-7);
 }
 
+/* ---- 面 ---- */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -126,6 +131,7 @@ textarea,
   gap: var(--space-2);
 }
 
+/* ---- 設定の行 ---- */
 .setting-row {
   display: flex;
   flex-wrap: wrap;
@@ -145,6 +151,10 @@ textarea,
   flex: 1 1 auto;
   min-width: 0;
 }
+.setting-row-name .pill {
+  margin-left: var(--space-2);
+  vertical-align: middle;
+}
 .setting-row-description {
   margin-top: var(--space-1);
   width: 0;
@@ -158,17 +168,20 @@ textarea,
   justify-content: flex-end;
   margin-left: auto;
 }
-.check-bad > .setting-row-icon {
+.check-bad > .setting-row-icon,
+.service-bad > .setting-row-icon {
   color: var(--danger);
 }
-.check-warn > .setting-row-icon {
+.check-warn > .setting-row-icon,
+.service-warn > .setting-row-icon {
   color: var(--warning);
 }
-.check-ok > .setting-row-icon {
+.check-ok > .setting-row-icon,
+.service-ok > .setting-row-icon {
   color: var(--success);
 }
 
-/* Lockscreen grid editor preview */
+/* ---- ロック画面プレビュー（不透明・フラット） ---- */
 .lock-preview-wrap {
   display: flex;
   justify-content: center;
@@ -178,80 +191,88 @@ textarea,
   width: 100%;
   max-width: 340px;
   aspect-ratio: 9 / 19.5;
-  border-radius: 24px;
-  border: 2px solid var(--border);
-  background: linear-gradient(165deg, color-mix(in oklab, var(--accent) 26%, #0b1018), #070a10);
-  padding: 18px 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: var(--space-7) var(--space-6);
   display: grid;
-  gap: 8px;
+  gap: var(--space-3);
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 .lock-cell-guide {
-  border: 1px dashed rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
-  background: transparent;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
   cursor: pointer;
   padding: 0;
 }
 .lock-cell-guide:hover {
-  border-color: rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--border-hover);
+  background: var(--surface);
 }
 .lock-tile {
   position: relative;
   z-index: 2;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(8px);
-  color: #f4f7fb;
-  padding: 6px 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: var(--space-3) var(--space-4);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: var(--space-1);
   text-align: center;
   cursor: pointer;
   overflow: hidden;
   min-width: 0;
   min-height: 0;
 }
+.lock-tile-plain {
+  background: var(--bg);
+  border-color: var(--bg);
+}
+.lock-tile-plain:hover {
+  border-color: var(--border);
+  background: var(--surface);
+}
 .lock-tile:hover {
-  border-color: var(--accent);
+  border-color: var(--border-hover);
 }
 .lock-tile-selected {
   outline: 2px solid var(--accent);
-  background: color-mix(in oklab, var(--accent) 25%, rgba(255, 255, 255, 0.12));
+  border-color: var(--accent);
+  background: var(--surface-2);
 }
 .lock-tile-clock {
-  font-size: 26px;
-  font-weight: 700;
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
   letter-spacing: 0.02em;
 }
 .lock-tile-sub {
-  font-size: 11px;
-  opacity: 0.78;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
 }
 .lock-tile-badge {
-  font-size: 10px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: var(--fs-xs);
+  padding: 1px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
 .udfps-ring {
   position: absolute;
   z-index: 1;
   transform: translate(-50%, -50%);
-  border-radius: 999px;
-  border: 2px dashed rgba(96, 165, 250, 0.75);
-  background: rgba(96, 165, 250, 0.12);
+  border-radius: var(--radius-pill);
+  border: 2px dashed var(--accent);
+  background: var(--surface);
   pointer-events: none;
 }
 
@@ -277,7 +298,7 @@ textarea,
 }
 .app-pick-btn.selected {
   border-color: var(--accent);
-  background: var(--accent-soft);
+  background: var(--surface-2);
 }
 .grid-2 {
   display: grid;

@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "android",
-  "description": "Android permissions for fullwid lockscreen service, haptics, and updates",
+  "description": "Android permissions for widfull lockscreen service, haptics, and updates",
   "platforms": ["android"],
   "windows": ["main"],
-  "permissions": ["fullwid:default", "apk-updater:default", "haptics:default"]
+  "permissions": ["widfull:default", "apk-updater:default", "haptics:default"]
 }

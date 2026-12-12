@@ -8,12 +8,13 @@ import {
 } from './types';
 
 describe('lockscreen layout normalization', () => {
-  it('defaults app items to unlockRequired=true and camera/action to false', () => {
+  it('defaults app items to unlockRequired=true and others to false', () => {
     expect(defaultUnlockRequired('app')).toBe(true);
     expect(defaultUnlockRequired('camera')).toBe(false);
     expect(defaultUnlockRequired('action')).toBe(false);
     expect(defaultUnlockRequired('app_widget')).toBe(false);
     expect(defaultUnlockRequired('clock')).toBe(false);
+    expect(defaultUnlockRequired('dismiss')).toBe(false);
   });
 
   it('clamps item coordinates and spans inside the grid', () => {
@@ -35,8 +36,14 @@ describe('lockscreen layout normalization', () => {
     expect(norm.label).toBe('アプリ（要解除）');
   });
 
-  it('normalizes partial configs cleanly and preserves valid lockscreen items', () => {
+  it('defaults to 100% backdrop dim and auto-dismiss triggers', () => {
     const def = createDefaultConfig();
+    expect(def.backgroundDim).toBe(100);
+    expect(def.dismissOnAction).toBe(true);
+    expect(def.dismissOnVolumeKey).toBe(true);
+    expect(def.dismissOnPowerCycle).toBe(true);
+    expect(def.lockscreen.items.some((x) => x.kind === 'dismiss')).toBe(true);
+
     const norm = normalizeConfig({
       enabled: true,
       backgroundDim: 140,
@@ -48,7 +55,7 @@ describe('lockscreen layout normalization', () => {
       },
     });
     expect(norm.enabled).toBe(true);
-    expect(norm.backgroundDim).toBe(95);
+    expect(norm.backgroundDim).toBe(100);
     expect(norm.udfpsCutout.yPct).toBe(95);
     expect(norm.udfpsCutout.radiusDp).toBe(20);
     expect(norm.lockscreen.items.length).toBe(def.lockscreen.items.length);

@@ -7,7 +7,8 @@ export type LockItemKind =
   | 'action'
   | 'app'
   | 'app_widget'
-  | 'fingerprint';
+  | 'fingerprint'
+  | 'dismiss';
 
 export type ActionId =
   | 'flashlight'
@@ -20,6 +21,7 @@ export type ActionId =
   | 'screenshot'
   | 'lock_now'
   | 'expand_shade'
+  | 'dismiss_overlay'
   | 'shizuku_cmd';
 
 export type OverlayMode = 'accessibility' | 'activity';
@@ -50,8 +52,6 @@ export interface LockItem {
   clockFormat?: '24h' | '12h';
   /** Maximum notification count for `notifications` items. */
   maxNotifications?: number;
-  /** Transparent card background on the lockscreen. */
-  transparent?: boolean;
 }
 
 export interface UdfpsCutout {
@@ -67,17 +67,18 @@ export interface SurfaceLayout {
   items: LockItem[];
 }
 
-export interface FullwidConfig {
+export interface WidfullConfig {
   version: number;
   enabled: boolean;
   overlayMode: OverlayMode;
   backgroundDim: number;
   showStatusBar: boolean;
+  dismissOnAction: boolean;
+  dismissOnVolumeKey: boolean;
+  dismissOnPowerCycle: boolean;
   udfpsCutout: UdfpsCutout;
   lockscreen: SurfaceLayout;
-  /** Reserved for Phase 2 (notification shade & quick settings). */
   shade: SurfaceLayout;
-  /** Reserved for Phase 3 (home launcher). */
   launcher: SurfaceLayout;
 }
 
@@ -90,13 +91,14 @@ export type ShizukuState =
   | 'ready'
   | 'unsupported';
 
-export interface FullwidStatus {
+export interface WidfullStatus {
   accessibilityEnabled: boolean;
   overlayPermission: boolean;
   notificationAccess: boolean;
   cameraPermission: boolean;
   batteryUnrestricted: boolean;
   shizukuState: ShizukuState;
+  shizukuInstalled?: boolean;
   pinohubInstalled: boolean;
   lockscreenActive: boolean;
   sdkInt: number;
@@ -123,10 +125,11 @@ export const ACTION_CATALOG: ActionOption[] = [
   { id: 'dnd', label: '通知オフ (DND)', description: 'サイレントモードを切り替える' },
   { id: 'volume_up', label: '音量 +', description: 'メディア音量を上げる' },
   { id: 'volume_down', label: '音量 -', description: 'メディア音量を下げる' },
-  { id: 'wifi', label: 'Wi-Fi', description: 'Wi-Fi のオン/オフを切り替える（Shizuku 推奨）', needsShizuku: true },
-  { id: 'bluetooth', label: 'Bluetooth', description: 'Bluetooth を切り替える（Shizuku 推奨）', needsShizuku: true },
+  { id: 'wifi', label: 'Wi-Fi', description: 'Wi-Fi のオン/オフを切り替える', needsShizuku: true },
+  { id: 'bluetooth', label: 'Bluetooth', description: 'Bluetooth を切り替える', needsShizuku: true },
   { id: 'screenshot', label: 'スクリーンショット', description: 'ユーザー補助経由でスクリーンショットを撮る' },
   { id: 'expand_shade', label: '通知パネルを開く', description: 'システム通知・クイック設定を開く' },
+  { id: 'dismiss_overlay', label: 'オーバーレイを閉じる', description: '通常のロック画面へ戻る' },
   { id: 'lock_now', label: '画面をオフ', description: '画面を消灯してロックする' },
   { id: 'shizuku_cmd', label: 'Shizuku コマンド', description: '任意の shell コマンドを実行する', needsShizuku: true },
 ];
@@ -139,19 +142,40 @@ export const KIND_LABELS: Record<LockItemKind, string> = {
   app: 'アプリ（要解除）',
   app_widget: 'Android ウィジェット',
   fingerprint: '指紋アイコン',
+  dismiss: 'オーバーレイを閉じる',
 };
+
+export const SHIZUKU_TEXT: Record<ShizukuState, string> = {
+  not_installed: 'Shizuku がインストールされていません',
+  not_running: 'Shizuku が停止しています',
+  too_old: 'Shizuku のバージョンが古すぎます',
+  no_permission: '権限が許可されていません',
+  denied: 'Shizuku で拒否されています',
+  ready: '接続済み',
+  unsupported: 'Android 実機でのみ利用できます',
+};
+
+export const SHIZUKU_SOURCES: { name: string; url: string; note: string }[] = [
+  { name: 'Shizuku', url: 'https://github.com/RikkaApps/Shizuku/releases', note: '本家' },
+  { name: 'Shizuku-Next', url: 'https://github.com/rushiranpise/Shizuku-Next/releases', note: '' },
+  { name: 'Shizuku+', url: 'https://github.com/thejaustin/ShizukuPlus/releases', note: 'Drop-In 版' },
+  { name: 'Porter', url: 'https://github.com/d4rken-org/porter/releases', note: 'Compatibility もインストール' },
+];
 
 export function defaultUnlockRequired(kind: LockItemKind): boolean {
   return kind === 'app';
 }
 
-export function createDefaultConfig(): FullwidConfig {
+export function createDefaultConfig(): WidfullConfig {
   return {
     version: 1,
     enabled: false,
     overlayMode: 'accessibility',
-    backgroundDim: 55,
+    backgroundDim: 100,
     showStatusBar: true,
+    dismissOnAction: true,
+    dismissOnVolumeKey: true,
+    dismissOnPowerCycle: true,
     udfpsCutout: {
       enabled: true,
       xPct: 50,
@@ -172,7 +196,6 @@ export function createDefaultConfig(): FullwidConfig {
           rowSpan: 2,
           unlockRequired: false,
           clockFormat: '24h',
-          transparent: true,
         },
         {
           id: 'notifs-1',
@@ -186,15 +209,14 @@ export function createDefaultConfig(): FullwidConfig {
           maxNotifications: 4,
         },
         {
-          id: 'action-flashlight',
-          kind: 'action',
-          label: 'ライト',
-          col: 0,
-          row: 7,
-          colSpan: 1,
+          id: 'dismiss-1',
+          kind: 'dismiss',
+          label: '閉じる',
+          col: 1,
+          row: 5,
+          colSpan: 2,
           rowSpan: 1,
           unlockRequired: false,
-          actionId: 'flashlight',
         },
         {
           id: 'fingerprint-1',
@@ -205,7 +227,17 @@ export function createDefaultConfig(): FullwidConfig {
           colSpan: 2,
           rowSpan: 1,
           unlockRequired: false,
-          transparent: true,
+        },
+        {
+          id: 'action-flashlight',
+          kind: 'action',
+          label: 'ライト',
+          col: 0,
+          row: 7,
+          colSpan: 1,
+          rowSpan: 1,
+          unlockRequired: false,
+          actionId: 'flashlight',
         },
         {
           id: 'camera-1',
@@ -255,7 +287,7 @@ export function normalizeItem(item: LockItem, columns: number, rows: number): Lo
   };
 }
 
-export function normalizeConfig(raw: Partial<FullwidConfig> | null | undefined): FullwidConfig {
+export function normalizeConfig(raw: Partial<WidfullConfig> | null | undefined): WidfullConfig {
   const base = createDefaultConfig();
   if (!raw) return base;
   const lockRaw = raw.lockscreen ?? base.lockscreen;
@@ -269,8 +301,11 @@ export function normalizeConfig(raw: Partial<FullwidConfig> | null | undefined):
     version: 1,
     enabled: Boolean(raw.enabled),
     overlayMode: raw.overlayMode === 'activity' ? 'activity' : 'accessibility',
-    backgroundDim: clampInt(raw.backgroundDim ?? base.backgroundDim, 0, 95),
+    backgroundDim: clampInt(raw.backgroundDim ?? base.backgroundDim, 0, 100),
     showStatusBar: raw.showStatusBar ?? base.showStatusBar,
+    dismissOnAction: raw.dismissOnAction ?? base.dismissOnAction,
+    dismissOnVolumeKey: raw.dismissOnVolumeKey ?? base.dismissOnVolumeKey,
+    dismissOnPowerCycle: raw.dismissOnPowerCycle ?? base.dismissOnPowerCycle,
     udfpsCutout: {
       enabled: raw.udfpsCutout?.enabled ?? base.udfpsCutout.enabled,
       xPct: clampInt(raw.udfpsCutout?.xPct ?? base.udfpsCutout.xPct, 5, 95),

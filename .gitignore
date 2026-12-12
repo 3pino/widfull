@@ -20,7 +20,7 @@ local.properties
 /app/src-tauri/gen/android/app/.tauri/
 /app/src-tauri/gen/android/app/src/main/jniLibs/
 /app/src-tauri/gen/android/app/src/main/assets/
-/app/src-tauri/gen/android/app/src/main/java/dev/fullwid/app/generated/
+/app/src-tauri/gen/android/app/src/main/java/dev/widfull/app/generated/
 /app/src-tauri/gen/android/app/tauri.properties
 /app/src-tauri/gen/android/tauri.settings.gradle
 /app/src-tauri/gen/android/app/tauri.build.gradle.kts

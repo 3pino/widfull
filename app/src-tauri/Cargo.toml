@@ -1,7 +1,7 @@
 [package]
-name = "fullwid-app"
+name = "widfull-app"
 version = "0.0.1-beta.1"
-description = "fullwid"
+description = "widfull"
 edition = "2021"
 license = "MIT"
 publish = false
@@ -9,7 +9,7 @@ publish = false
 [workspace]
 
 [lib]
-name = "fullwid_app_lib"
+name = "widfull_app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -27,6 +27,6 @@ tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 
 [target.'cfg(target_os = "android")'.dependencies]
-tauri-plugin-fullwid = { path = "plugins/fullwid" }
+tauri-plugin-widfull = { path = "plugins/widfull" }
 tauri-plugin-apk-updater = { git = "https://github.com/3pino/tauri-kit", tag = "v0.5.0" }
 tauri-plugin-haptics = { git = "https://github.com/3pino/tauri-kit", tag = "v0.5.0" }

@@ -9,35 +9,29 @@
   import TextInput from '@3pino/ui-kit-web/TextInput.svelte';
   import { native } from '../lib/native';
   import { store } from '../lib/store.svelte';
+  import { SHIZUKU_TEXT } from '../lib/types';
   import { ui } from '../lib/ui.svelte';
   import Page from './Page.svelte';
 
   let customCmd = $state('settings get system screen_brightness');
   let lastOutput = $state('');
 
-  const stateLabel = $derived.by(() => {
-    switch (store.status?.shizukuState) {
-      case 'ready':
-        return '利用可能';
-      case 'no_permission':
-        return '許可待ち';
-      case 'not_running':
-        return 'Shizuku 停止中';
-      case 'not_installed':
-        return '未インストール';
-      case 'denied':
-        return '拒否済み（Shizuku アプリで許可）';
-      case 'too_old':
-        return 'Shizuku の版が古い';
-      default:
-        return '非対応 / プレビュー';
-    }
-  });
+  const stateLabel = $derived(SHIZUKU_TEXT[store.status?.shizukuState ?? 'unsupported']);
 
   async function requestShizuku() {
     try {
       await native.shizukuRequest();
       await store.refreshStatus();
+    } catch (e) {
+      ui.toast(String(e), 'error');
+    }
+  }
+
+  async function openShizuku() {
+    try {
+      if (!(await native.openShizuku())) {
+        ui.toast('Shizuku を開けませんでした', 'error');
+      }
     } catch (e) {
       ui.toast(String(e), 'error');
     }
@@ -67,24 +61,27 @@
 
 <Page title="Shizuku と特権操作" header={false}>
   <Section title="Shizuku の状態">
-    <SettingRow name="現在の状態" description={stateLabel} icon={Terminal}>
-      {#snippet control()}
-        <div class="row">
-          <Button icon={RefreshCw} label="再確認" onclick={() => void store.refreshStatus()} />
-          {#if store.status?.shizukuState === 'no_permission'}
-            <Button variant="primary" onclick={requestShizuku}>許可を求める</Button>
-          {:else if store.status?.shizukuState === 'ready'}
-            <span class="pill pill-ok">準備完了</span>
-          {:else}
-            <span class="pill pill-warn">{stateLabel}</span>
-          {/if}
-        </div>
-      {/snippet}
-    </SettingRow>
+    <div class="setting-row {store.status?.shizukuState === 'ready' ? 'check-ok' : 'check-bad'}">
+      <span class="setting-row-icon"><Terminal size={20} /></span>
+      <div class="setting-row-info">
+        <div class="setting-row-name">Shizuku <span class="pill pill-accent">必須</span></div>
+        <div class="setting-row-description small muted">{stateLabel}</div>
+      </div>
+      <div class="setting-row-control row">
+        <Button icon={RefreshCw} label="再確認" onclick={() => void store.refreshStatus()} />
+        {#if store.status?.shizukuState === 'no_permission'}
+          <Button variant="primary" onclick={requestShizuku}>許可を求める</Button>
+        {:else if store.status?.shizukuState === 'ready'}
+          <span class="pill pill-ok">接続済み</span>
+        {:else if store.status?.shizukuInstalled}
+          <Button onclick={openShizuku}>Shizuku を開く</Button>
+        {/if}
+      </div>
+    </div>
 
     <SettingRow
       name="権限の自動付与"
-      description="WRITE_SECURE_SETTINGS / DUMP 等を Shizuku 経由で fullwid に付与します"
+      description="ユーザー補助・オーバーレイ・通知アクセス・バッテリー除外・カメラ等を Shizuku 経由で widfull に付与します"
       icon={ShieldCheck}
     >
       {#snippet control()}

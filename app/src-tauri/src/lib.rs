@@ -14,11 +14,11 @@ pub fn run() {
 
     #[cfg(target_os = "android")]
     let builder = builder
-        .plugin(tauri_plugin_fullwid::init())
+        .plugin(tauri_plugin_widfull::init())
         .plugin(tauri_plugin_apk_updater::init())
         .plugin(tauri_plugin_haptics::init());
 
     builder
         .run(tauri::generate_context!())
-        .expect("failed to start fullwid");
+        .expect("failed to start widfull");
 }

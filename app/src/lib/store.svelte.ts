@@ -1,14 +1,14 @@
 import { native } from './native';
 import {
   createDefaultConfig,
-  type FullwidConfig,
-  type FullwidStatus,
   type InstalledApp,
+  type WidfullConfig,
+  type WidfullStatus,
 } from './types';
 
 class Store {
-  status = $state<FullwidStatus | null>(null);
-  config = $state<FullwidConfig>(createDefaultConfig());
+  status = $state<WidfullStatus | null>(null);
+  config = $state<WidfullConfig>(createDefaultConfig());
   apps = $state<InstalledApp[]>([]);
   loading = $state(false);
   saving = $state(false);
@@ -36,7 +36,7 @@ class Store {
     return this.apps;
   }
 
-  async saveConfig(next: FullwidConfig) {
+  async saveConfig(next: WidfullConfig) {
     this.saving = true;
     try {
       this.config = await native.setConfig(next);

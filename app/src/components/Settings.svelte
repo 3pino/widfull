@@ -49,6 +49,6 @@
   </Section>
 
   <Section title="このアプリ">
-    <UpdateSettings {updater} appName="fullwid" notify={(text) => ui.toast(text)} />
+    <UpdateSettings {updater} appName="widfull" notify={(text) => ui.toast(text)} />
   </Section>
 </Page>

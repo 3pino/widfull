@@ -50,7 +50,6 @@
   let shellCommand = $state(init?.shellCommand ?? '');
   let appWidgetId = $state<number | undefined>(init?.appWidgetId);
   let widgetProvider = $state(init?.widgetProvider ?? '');
-  let transparent = $state(init?.transparent ?? false);
   let appQuery = $state('');
   let loadingApps = $state(false);
 
@@ -82,7 +81,7 @@
   function changeKind(next: LockItemKind) {
     kind = next;
     unlockRequired = defaultUnlockRequired(next);
-    if (isNew) label = KIND_LABELS[next];
+    if (isNew) label = next === 'dismiss' ? '閉じる' : KIND_LABELS[next];
     if (next === 'app') void ensureApps();
   }
 
@@ -136,7 +135,6 @@
         shellCommand: kind === 'action' && actionId === 'shizuku_cmd' ? shellCommand : undefined,
         appWidgetId: kind === 'app_widget' ? appWidgetId : undefined,
         widgetProvider: kind === 'app_widget' ? widgetProvider : undefined,
-        transparent,
       },
       columns,
       rows,
@@ -238,21 +236,18 @@
     </div>
   </div>
 
-  <div class="row">
-    <span class="grow small">タップ時にロック解除（指紋・PIN）を要求する</span>
-    <Toggle label="ロック解除を要求" bind:checked={unlockRequired} />
-  </div>
+  {#if kind !== 'dismiss' && kind !== 'clock' && kind !== 'notifications' && kind !== 'fingerprint'}
+    <div class="row">
+      <span class="grow small">タップ時にロック解除（指紋・PIN）を要求する</span>
+      <Toggle label="ロック解除を要求" bind:checked={unlockRequired} />
+    </div>
+  {/if}
 
   <div class="row">
-    <span class="grow small">背景カードを透明にする</span>
-    <Toggle label="背景を透明にする" bind:checked={transparent} />
-  </div>
-
-  <div class="row row-wrap">
     {#if !isNew && ondelete && initial}
       <Button variant="danger" onclick={() => ondelete(initial)}>削除</Button>
     {/if}
-    <div class="grow"></div>
+    <span class="grow"></span>
     <Button onclick={onclose}>キャンセル</Button>
     <Button variant="primary" onclick={submit}>保存</Button>
   </div>
