@@ -1,0 +1,222 @@
+<script lang="ts">
+  import Plus from '@lucide/svelte/icons/plus';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import Button from '@3pino/ui-kit-web/Button.svelte';
+  import Section from '@3pino/ui-kit-web/Section.svelte';
+  import SettingRow from '@3pino/ui-kit-web/SettingRow.svelte';
+  import Slider from '@3pino/ui-kit-web/Slider.svelte';
+  import Toggle from '@3pino/ui-kit-web/Toggle.svelte';
+  import { native } from '../lib/native';
+  import { store } from '../lib/store.svelte';
+  import { createDefaultConfig, KIND_LABELS, type FullwidConfig, type LockItem } from '../lib/types';
+  import { ui } from '../lib/ui.svelte';
+  import ItemModal from './ItemModal.svelte';
+  import Page from './Page.svelte';
+
+  let editing = $state<LockItem | null | undefined>(undefined);
+
+  const lock = $derived(store.config.lockscreen);
+  const cells = $derived.by(() => {
+    const out: { col: number; row: number }[] = [];
+    for (let r = 0; r < lock.rows; r++) {
+      for (let c = 0; c < lock.columns; c++) {
+        out.push({ col: c, row: r });
+      }
+    }
+    return out;
+  });
+
+  async function updateConfig(next: FullwidConfig) {
+    try {
+      await store.saveConfig(next);
+    } catch (e) {
+      ui.toast(String(e), 'error');
+    }
+  }
+
+  async function saveItem(item: LockItem) {
+    const exists = lock.items.some((x) => x.id === item.id);
+    const items = exists
+      ? lock.items.map((x) => (x.id === item.id ? item : x))
+      : [...lock.items, item];
+    await updateConfig({
+      ...store.config,
+      lockscreen: { ...lock, items },
+    });
+    editing = undefined;
+    ui.toast('配置を保存しました');
+  }
+
+  async function deleteItem(item: LockItem) {
+    if (item.kind === 'app_widget' && item.appWidgetId) {
+      await native.removeAppWidget(item.appWidgetId).catch(() => {});
+    }
+    await updateConfig({
+      ...store.config,
+      lockscreen: {
+        ...lock,
+        items: lock.items.filter((x) => x.id !== item.id),
+      },
+    });
+    editing = undefined;
+    ui.toast('アイテムを削除しました');
+  }
+
+  async function resetDefaults() {
+    const ok = await ui.confirm({
+      title: '既定のレイアウトに戻しますか？',
+      body: '現在の配置とカスタマイズが初期状態に戻ります。',
+      okLabel: '戻す',
+      danger: true,
+    });
+    if (!ok) return;
+    await updateConfig({
+      ...createDefaultConfig(),
+      enabled: store.config.enabled,
+    });
+    ui.toast('既定のレイアウトに戻しました');
+  }
+
+  function addAtCell(col: number, row: number) {
+    editing = {
+      id: `draft-${Date.now().toString(36)}`,
+      kind: 'app',
+      label: KIND_LABELS.app,
+      col,
+      row,
+      colSpan: 1,
+      rowSpan: 1,
+      unlockRequired: true,
+    };
+  }
+</script>
+
+<Page title="ロック画面レイアウト">
+  {#snippet actions()}
+    <Button icon={RotateCcw} onclick={resetDefaults}>初期化</Button>
+    <Button variant="primary" icon={Plus} onclick={() => (editing = null)}>追加</Button>
+  {/snippet}
+
+  <div class="card">
+    <p class="small muted">
+      プレビューのアイテムをタップすると編集、空いているマスをタップするとその位置に追加できます。
+    </p>
+
+    <div class="lock-preview-wrap">
+      <div
+        class="lock-preview"
+        style:grid-template-columns="repeat({lock.columns}, minmax(0, 1fr))"
+        style:grid-template-rows="repeat({lock.rows}, minmax(0, 1fr))"
+      >
+        {#each cells as cell (`${cell.col}-${cell.row}`)}
+          <button
+            type="button"
+            class="lock-cell-guide"
+            style:grid-column={cell.col + 1}
+            style:grid-row={cell.row + 1}
+            aria-label="セル {cell.col},{cell.row} に追加"
+            onclick={() => addAtCell(cell.col, cell.row)}
+          ></button>
+        {/each}
+
+        {#each lock.items as item (item.id)}
+          <button
+            type="button"
+            class="lock-tile"
+            style:grid-column="{item.col + 1} / span {item.colSpan}"
+            style:grid-row="{item.row + 1} / span {item.rowSpan}"
+            style:background={item.transparent ? 'transparent' : undefined}
+            style:border-style={item.transparent ? 'dashed' : undefined}
+            onclick={() => (editing = item)}
+          >
+            {#if item.kind === 'clock'}
+              <span class="lock-tile-clock">12:34</span>
+              <span class="lock-tile-sub">12月11日 (金)</span>
+            {:else if item.kind === 'notifications'}
+              <strong>{item.label}</strong>
+              <span class="lock-tile-sub">通知リスト（最大 {item.maxNotifications ?? 4} 件）</span>
+            {:else}
+              <strong>{item.label}</strong>
+              <span class="lock-tile-badge">
+                {item.unlockRequired ? '要解除' : '解除なし'}
+              </span>
+            {/if}
+          </button>
+        {/each}
+
+        {#if store.config.udfpsCutout.enabled}
+          <div
+            class="udfps-ring"
+            style:left="{store.config.udfpsCutout.xPct}%"
+            style:top="{store.config.udfpsCutout.yPct}%"
+            style:width="{store.config.udfpsCutout.radiusDp * 1.4}px"
+            style:height="{store.config.udfpsCutout.radiusDp * 1.4}px"
+          ></div>
+        {/if}
+      </div>
+    </div>
+  </div>
+
+  <Section title="表示とセンサー設定">
+    <SettingRow
+      name="画面内指紋センサー (UDFPS) の穴あけ"
+      description="Pixel 等の指紋アイコン領域をオーバーレイで覆わず、そのままタッチを通します"
+    >
+      {#snippet control()}
+        <Toggle
+          label="UDFPS の穴あけ"
+          checked={store.config.udfpsCutout.enabled}
+          onchange={(enabled) =>
+            void updateConfig({
+              ...store.config,
+              udfpsCutout: { ...store.config.udfpsCutout, enabled },
+            })}
+        />
+      {/snippet}
+    </SettingRow>
+
+    {#if store.config.udfpsCutout.enabled}
+      <SettingRow name="指紋センサーの縦位置">
+        {#snippet control()}
+          <Slider
+            label="指紋センサーの縦位置"
+            min={50}
+            max={95}
+            value={store.config.udfpsCutout.yPct}
+            format={(v) => `${v}%`}
+            onchange={(yPct) =>
+              void updateConfig({
+                ...store.config,
+                udfpsCutout: { ...store.config.udfpsCutout, yPct },
+              })}
+          />
+        {/snippet}
+      </SettingRow>
+    {/if}
+
+    <SettingRow name="背景の暗さ">
+      {#snippet control()}
+        <Slider
+          label="背景の暗さ"
+          min={0}
+          max={95}
+          value={store.config.backgroundDim}
+          format={(v) => `${v}%`}
+          onchange={(backgroundDim) =>
+            void updateConfig({ ...store.config, backgroundDim })}
+        />
+      {/snippet}
+    </SettingRow>
+  </Section>
+</Page>
+
+{#if editing !== undefined}
+  <ItemModal
+    initial={editing?.id.startsWith('draft-') ? null : editing}
+    columns={lock.columns}
+    rows={lock.rows}
+    onclose={() => (editing = undefined)}
+    onsave={(item) => void saveItem(item)}
+    ondelete={(item) => void deleteItem(item)}
+  />
+{/if}

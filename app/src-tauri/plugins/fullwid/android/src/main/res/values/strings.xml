@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fullwid_accessibility_label">fullwid ロック画面</string>
+    <string name="fullwid_accessibility_description">ロック画面の上にカスタムウィジェットとアクションを重ねて表示します</string>
+    <string name="fullwid_notification_listener_label">fullwid 通知連携</string>
+</resources>

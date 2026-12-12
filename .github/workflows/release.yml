@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  create-release:
+    runs-on: ubuntu-26.04
+    outputs:
+      release_id: ${{ steps.create.outputs.release-id }}
+      version: ${{ steps.create.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: create
+        uses: 3pino/works/.github/actions/release-create@v0.14.0
+        with:
+          app: fullwid
+
+  android:
+    needs: create-release
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+          shared-key: release-android
+      - run: npm ci
+        working-directory: app
+      - uses: 3pino/works/.github/actions/android-apk@v0.14.0
+        with:
+          app: fullwid
+          version: ${{ needs.create-release.outputs.version }}
+          project-path: app
+          sdk-packages: platforms;android-36 platforms;android-37.0 build-tools;36.0.0
+          keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+
+  publish:
+    needs: [create-release, android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Publish (the draft becomes the latest release; a beta, a pre-release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.create-release.outputs.version }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ $VERSION == *-* ]]; then
+            gh release edit "$TAG" --repo "${{ github.repository }}" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$TAG" --repo "${{ github.repository }}" --draft=false --latest
+          fi
