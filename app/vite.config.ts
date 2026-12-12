@@ -8,10 +8,10 @@ export default defineConfig({
   plugins: [svelte()],
   clearScreen: false,
   server: {
-    port: 5194,
+    port: 5203,
     strictPort: true,
     host: host || false,
-    hmr: host ? { protocol: 'ws', host, port: 5195 } : undefined,
+    hmr: host ? { protocol: 'ws', host, port: 5204 } : undefined,
     watch: { ignored: ['**/src-tauri/**'] },
   },
   envPrefix: ['VITE_', 'TAURI_ENV_'],

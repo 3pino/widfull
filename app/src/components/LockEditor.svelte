@@ -216,12 +216,12 @@
     </SettingRow>
 
     <SettingRow
-      name="画面内指紋センサー (UDFPS) の穴あけ"
+      name="画面内指紋センサー (UDFPS) の透過"
       description="指紋アイコン領域をオーバーレイで覆わずタッチを通します"
     >
       {#snippet control()}
         <Toggle
-          label="UDFPS の穴あけ"
+          label="UDFPS の透過"
           checked={store.config.udfpsCutout.enabled}
           onchange={(enabled) =>
             void updateConfig({

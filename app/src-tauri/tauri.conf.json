@@ -5,7 +5,7 @@
   "identifier": "dev.widfull.app",
   "build": {
     "beforeDevCommand": "npm run dev",
-    "devUrl": "http://localhost:5194",
+    "devUrl": "http://localhost:5203",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"
   },

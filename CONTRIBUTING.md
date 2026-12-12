@@ -12,8 +12,8 @@ widfull の開発・ビルド・リリースの手順です。利用の概要は
 ## テスト・検査
 
 ```sh
-npx --yes -p github:3pino/works#v0.14.0 check-docs
-npx --yes -p github:3pino/works#v0.14.0 check-typos
+npx --yes -p github:3pino/works#v0.15.1 check-docs
+npx --yes -p github:3pino/works#v0.15.1 check-typos
 cd app && npm install && npm run check && npm test
 cd app/src-tauri && cargo check
 cd app/src-tauri/gen/android && ./gradlew :tauri-plugin-widfull:testDebugUnitTest
@@ -32,7 +32,7 @@ npx tauri android build --debug --target aarch64 --apk
 ## リリース
 
 ```sh
-npx --yes -p github:3pino/works#v0.14.0 release-version bump 0.1.0
+npx --yes -p github:3pino/works#v0.15.1 release-version bump 0.1.0
 git commit -am "v0.1.0" && git push
 git tag -a v0.1.0 -m "v0.1.0" && git push origin v0.1.0
 ```
