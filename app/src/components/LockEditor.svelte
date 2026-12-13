@@ -11,7 +11,7 @@
   import { createDefaultConfig, KIND_LABELS, type LockItem, type WidfullConfig } from '../lib/types';
   import { ui } from '../lib/ui.svelte';
   import ItemModal from './ItemModal.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
 
   let editing = $state<LockItem | null | undefined>(undefined);
 

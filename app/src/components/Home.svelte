@@ -20,7 +20,7 @@
   import { store } from '../lib/store.svelte';
   import { SHIZUKU_SOURCES, SHIZUKU_TEXT } from '../lib/types';
   import { ui } from '../lib/ui.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
 
   const status = $derived(store.status);
   const shizukuReady = $derived(status?.shizukuState === 'ready');

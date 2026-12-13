@@ -11,7 +11,7 @@
   import { store } from '../lib/store.svelte';
   import { SHIZUKU_TEXT } from '../lib/types';
   import { ui } from '../lib/ui.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
 
   let customCmd = $state('settings get system screen_brightness');
   let lastOutput = $state('');

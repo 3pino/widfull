@@ -9,7 +9,7 @@
   import { store } from '../lib/store.svelte';
   import type { OverlayMode } from '../lib/types';
   import { ui } from '../lib/ui.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
 
   let { updater }: { updater: Updater } = $props();
 
