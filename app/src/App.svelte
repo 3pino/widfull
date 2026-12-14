@@ -110,10 +110,10 @@
   });
 
   const items = $derived<NavBarItem[]>([
-    { id: 'home', label: 'ホーム', icon: House },
-    { id: 'lockscreen', label: 'ロック画面', icon: LayoutGrid },
+    { id: 'home', label: 'Home', icon: House },
+    { id: 'lockscreen', label: 'Lock', icon: LayoutGrid },
     { id: 'shizuku', label: 'Shizuku', icon: Terminal },
-    { id: 'settings', label: '設定', icon: Settings, alert: showUpdateBadge(updater.state) ? UPDATE_BADGE_LABEL : null },
+    { id: 'settings', label: 'Settings', icon: Settings, alert: showUpdateBadge(updater.state) ? UPDATE_BADGE_LABEL : null },
   ]);
 </script>
 
