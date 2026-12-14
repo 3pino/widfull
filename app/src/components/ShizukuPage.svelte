@@ -81,7 +81,7 @@
 
     <SettingRow
       name="権限の自動付与"
-      description="ユーザー補助・オーバーレイ・通知アクセス・バッテリー除外・カメラ等を Shizuku 経由で widfull に付与します"
+      description="ユーザー補助・オーバーレイ・通知アクセス・バッテリー除外・カメラ等を Shizuku 経由で Widfull に付与します"
       icon={ShieldCheck}
     >
       {#snippet control()}

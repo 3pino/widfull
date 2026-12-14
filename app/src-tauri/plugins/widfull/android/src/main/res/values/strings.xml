@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widfull_accessibility_label">widfull ロック画面</string>
+    <string name="widfull_accessibility_label">Widfull ロック画面</string>
     <string name="widfull_accessibility_description">ロック画面の上にカスタムウィジェットとアクションを重ねて表示します</string>
-    <string name="widfull_notification_listener_label">widfull 通知連携</string>
+    <string name="widfull_notification_listener_label">Widfull 通知連携</string>
 </resources>
