@@ -75,19 +75,4 @@ class ConfigStoreTest {
         assertTrue(cfg.dismissOnPowerCycle)
         assertTrue(cfg.lockscreen.items.any { it.kind == "dismiss" })
     }
-
-    @Test
-    fun mergesEnabledAccessibilityServicesWithoutDuplicates() {
-        val target = "dev.widfull.app/dev.widfull.plugin.WidfullAccessibilityService"
-        assertEquals(target, ShizukuShell.mergeEnabledServices(null, target))
-        assertEquals(target, ShizukuShell.mergeEnabledServices("null", target))
-        assertEquals(
-            "com.other/Svc:$target",
-            ShizukuShell.mergeEnabledServices("com.other/Svc", target),
-        )
-        assertEquals(
-            "com.other/Svc:$target",
-            ShizukuShell.mergeEnabledServices("com.other/Svc:$target", target),
-        )
-    }
 }

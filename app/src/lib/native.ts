@@ -5,7 +5,6 @@ import {
   normalizeConfig,
   type ActionId,
   type InstalledApp,
-  type ShizukuState,
   type WidfullConfig,
   type WidfullStatus,
 } from './types';
@@ -37,8 +36,6 @@ function writeDesktopConfig(cfg: WidfullConfig) {
     // Ignore storage quota errors in preview mode.
   }
 }
-
-export type PermissionPage = 'accessibility' | 'overlay' | 'notifications' | 'battery' | 'app_info';
 
 export interface BoundWidgetResult {
   cancelled: boolean;
@@ -109,36 +106,6 @@ export const native = {
   async removeAppWidget(appWidgetId: number): Promise<void> {
     if (!isAndroid) return;
     await invoke('plugin:widfull|remove_app_widget', { appWidgetId });
-  },
-
-  async openPermissionSettings(page: PermissionPage): Promise<void> {
-    if (!isAndroid) return;
-    await invoke('plugin:widfull|open_permission_settings', { page });
-  },
-
-  async shizukuStatus(): Promise<ShizukuState> {
-    if (!isAndroid) return 'unsupported';
-    const res = await invoke<{ state: ShizukuState }>('plugin:widfull|shizuku_status');
-    return res.state;
-  },
-
-  async shizukuRequest(): Promise<ShizukuState> {
-    if (!isAndroid) return 'unsupported';
-    const res = await invoke<{ state: ShizukuState }>('plugin:widfull|shizuku_request');
-    return res.state;
-  },
-
-  async shizukuGrantPermissions(): Promise<ShizukuExecResult> {
-    if (!isAndroid) {
-      return { ok: false, exitCode: 1, output: 'デスクトッププレビューでは実行できません' };
-    }
-    return invoke<ShizukuExecResult>('plugin:widfull|shizuku_grant_permissions');
-  },
-
-  async openShizuku(): Promise<boolean> {
-    if (!isAndroid) return false;
-    const res = await invoke<{ opened: boolean }>('plugin:widfull|open_shizuku');
-    return res.opened;
   },
 
   async testLockscreenPreview(): Promise<void> {

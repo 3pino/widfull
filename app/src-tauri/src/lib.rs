@@ -16,7 +16,8 @@ pub fn run() {
     let builder = builder
         .plugin(tauri_plugin_widfull::init())
         .plugin(tauri_plugin_apk_updater::init())
-        .plugin(tauri_plugin_haptics::init());
+        .plugin(tauri_plugin_haptics::init())
+        .plugin(tauri_plugin_shizuku::init());
 
     builder
         .run(tauri::generate_context!())

@@ -1,11 +1,10 @@
 <script lang="ts">
   import Play from '@lucide/svelte/icons/play';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-  import ShieldCheck from '@lucide/svelte/icons/shield-check';
   import Terminal from '@lucide/svelte/icons/terminal';
+  import { shizuku } from '@3pino/app-kit-web/android';
   import Button from '@3pino/ui-kit-web/Button.svelte';
   import Section from '@3pino/ui-kit-web/Section.svelte';
-  import SettingRow from '@3pino/ui-kit-web/SettingRow.svelte';
   import TextInput from '@3pino/ui-kit-web/TextInput.svelte';
   import { native } from '../lib/native';
   import { store } from '../lib/store.svelte';
@@ -20,7 +19,7 @@
 
   async function requestShizuku() {
     try {
-      await native.shizukuRequest();
+      await shizuku.request();
       await store.refreshStatus();
     } catch (e) {
       ui.toast(String(e), 'error');
@@ -29,20 +28,9 @@
 
   async function openShizuku() {
     try {
-      if (!(await native.openShizuku())) {
+      if (!(await shizuku.openManager())) {
         ui.toast('Shizuku を開けませんでした', 'error');
       }
-    } catch (e) {
-      ui.toast(String(e), 'error');
-    }
-  }
-
-  async function grantPermissions() {
-    try {
-      const res = await native.shizukuGrantPermissions();
-      lastOutput = res.output || (res.ok ? '成功' : '失敗');
-      ui.toast(res.ok ? '権限付与コマンドを実行しました' : '失敗しました', res.ok ? 'info' : 'error');
-      await store.refreshStatus();
     } catch (e) {
       ui.toast(String(e), 'error');
     }
@@ -78,22 +66,6 @@
         {/if}
       </div>
     </div>
-
-    <SettingRow
-      name="権限の自動付与"
-      description="ユーザー補助・オーバーレイ・通知アクセス・バッテリー除外・カメラ等を Shizuku 経由で Widfull に付与します"
-      icon={ShieldCheck}
-    >
-      {#snippet control()}
-        <Button
-          variant="primary"
-          disabled={store.status?.shizukuState !== 'ready'}
-          onclick={grantPermissions}
-        >
-          実行
-        </Button>
-      {/snippet}
-    </SettingRow>
   </Section>
 
   <Section title="コマンド実行テスト">

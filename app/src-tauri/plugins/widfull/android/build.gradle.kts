@@ -35,8 +35,8 @@ val versions = Properties().apply { file("../../gradle-versions.properties").inp
 dependencies {
     implementation("androidx.core:core-ktx:${versions.getProperty("androidx.core")}")
     implementation("androidx.activity:activity:${versions.getProperty("androidx.activity")}")
-    implementation("dev.rikka.shizuku:api:${versions.getProperty("shizuku")}")
-    implementation("dev.rikka.shizuku:provider:${versions.getProperty("shizuku")}")
+    // Shizuku（tauri-kit の tauri-plugin-shizuku。状態・shell・設定の「直す」）
+    implementation(project(":tauri-plugin-shizuku"))
     implementation(project(":tauri-android"))
     testImplementation("junit:junit:${versions.getProperty("junit")}")
     testImplementation("org.json:json:${versions.getProperty("json")}")

@@ -13,6 +13,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.provider.MediaStore
 import android.util.Log
+import dev.threepino.shizuku.ShizukuShell
 import java.util.concurrent.Executors
 
 object ActionExecutor {
@@ -177,7 +178,7 @@ object ActionExecutor {
                 if (ShizukuShell.state(ctx) != ShizukuShell.State.READY) {
                     ShizukuShell.Result(1, "Shizuku is not ready")
                 } else {
-                    ShizukuShell.execShell(shellCommand)
+                    ShizukuShell.sh(shellCommand)
                 }
             }
             else -> ShizukuShell.Result(1, "unknown action: $actionId")
@@ -247,17 +248,17 @@ object ActionExecutor {
         if (ShizukuShell.state(ctx) != ShizukuShell.State.READY) {
             return ShizukuShell.Result(1, "Shizuku is not ready")
         }
-        val current = ShizukuShell.execShell(readCmd).output.trim()
+        val current = ShizukuShell.sh(readCmd).output.trim()
         val next = if (current == "1") "disabled" else "enabled"
-        return ShizukuShell.execShell("$togglePrefix $next")
+        return ShizukuShell.sh("$togglePrefix $next")
     }
 
     private fun toggleBluetoothViaShizuku(ctx: Context): ShizukuShell.Result {
         if (ShizukuShell.state(ctx) != ShizukuShell.State.READY) {
             return ShizukuShell.Result(1, "Shizuku is not ready")
         }
-        val current = ShizukuShell.execShell("settings get global bluetooth_on").output.trim()
+        val current = ShizukuShell.sh("settings get global bluetooth_on").output.trim()
         val cmd = if (current == "1") "cmd bluetooth_manager disable" else "cmd bluetooth_manager enable"
-        return ShizukuShell.execShell(cmd)
+        return ShizukuShell.sh(cmd)
     }
 }

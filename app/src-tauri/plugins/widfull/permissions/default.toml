@@ -1,7 +1,7 @@
 "$schema" = "schemas/schema.json"
 
 [default]
-description = "Allows widfull lockscreen, widget host, permission checks, and Shizuku commands"
+description = "Allows widfull lockscreen, widget host, status checks, and actions"
 permissions = [
   "allow-status",
   "allow-get-config",
@@ -9,11 +9,6 @@ permissions = [
   "allow-installed-apps",
   "allow-bind-app-widget",
   "allow-remove-app-widget",
-  "allow-open-permission-settings",
-  "allow-shizuku-status",
-  "allow-shizuku-request",
-  "allow-shizuku-grant-permissions",
-  "allow-open-shizuku",
   "allow-test-lockscreen-preview",
   "allow-run-action",
 ]

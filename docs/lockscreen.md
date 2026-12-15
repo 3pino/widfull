@@ -21,5 +21,5 @@ Android 12〜16 では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウは
 
 ## Shizuku 連携
 
-- `ShizukuShell` が `moe.shizuku.privileged.api` / `af.shizuku.plus.api` の状態を監視し、権限付与・`settings` コマンドやシステム操作を shell 権限で実行できるようにする（必須）。
+- Shizuku（`moe.shizuku.privileged.api` / `af.shizuku.plus.api`）は、tauri-kit の `tauri-plugin-shizuku` を通して使う（必須）。`ShizukuShell` で `settings` コマンドやシステム操作を shell 権限で実行し、ホームの権限の一覧（app-kit-web の `SettingChecks`）は、足りないものを「直す」で付ける（設定画面へは案内しない）。
 - アプリ本体の配布・更新や一括セットアップは [pinohub](https://github.com/3pino/pinohub) との連携を想定する。

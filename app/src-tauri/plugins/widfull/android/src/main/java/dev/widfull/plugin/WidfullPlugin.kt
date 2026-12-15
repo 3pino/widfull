@@ -5,7 +5,6 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -19,6 +18,7 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import dev.threepino.shizuku.ShizukuShell
 import java.util.concurrent.Executors
 
 @InvokeArg
@@ -29,11 +29,6 @@ class SetConfigArgs {
 @InvokeArg
 class RemoveWidgetArgs {
     var appWidgetId: Int = -1
-}
-
-@InvokeArg
-class PermissionPageArgs {
-    lateinit var page: String
 }
 
 @InvokeArg
@@ -62,8 +57,8 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
         )
         res.put("batteryUnrestricted", pm?.isIgnoringBatteryOptimizations(ctx.packageName) ?: false)
         res.put("shizukuState", ShizukuShell.state(ctx).code)
-        res.put("shizukuInstalled", ShizukuShell.isAnyInstalled(ctx))
-        res.put("pinohubInstalled", ShizukuShell.isPackageInstalled(ctx, "dev.pinohub.app"))
+        res.put("shizukuInstalled", ShizukuShell.installedManager(ctx) != null)
+        res.put("pinohubInstalled", ShizukuShell.isInstalled(ctx, "dev.pinohub.app"))
         res.put("lockscreenActive", WidfullAccessibilityService.isRunning())
         res.put("sdkInt", Build.VERSION.SDK_INT)
         res.put("deviceModel", Build.MODEL ?: "Android")
@@ -193,57 +188,6 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
         val args = invoke.parseArgs(RemoveWidgetArgs::class.java)
         WidgetHostBridge.deleteId(activity.applicationContext, args.appWidgetId)
         invoke.resolve()
-    }
-
-    @Command
-    fun openPermissionSettings(invoke: Invoke) {
-        val args = invoke.parseArgs(PermissionPageArgs::class.java)
-        val pkg = activity.packageName
-        val intent = when (args.page) {
-            "accessibility" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-            "overlay" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$pkg"))
-            "notifications" -> Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-            "battery" -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$pkg"))
-            else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))
-        }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { activity.startActivity(intent) }
-            .onSuccess { invoke.resolve() }
-            .onFailure { invoke.reject(it.message ?: "failed to open settings") }
-    }
-
-    @Command
-    fun shizukuStatus(invoke: Invoke) {
-        val res = JSObject()
-        res.put("state", ShizukuShell.state(activity.applicationContext).code)
-        invoke.resolve(res)
-    }
-
-    @Command
-    fun shizukuRequest(invoke: Invoke) {
-        ShizukuShell.requestPermission(activity.applicationContext) { state ->
-            val res = JSObject()
-            res.put("state", state.code)
-            invoke.resolve(res)
-        }
-    }
-
-    @Command
-    fun shizukuGrantPermissions(invoke: Invoke) {
-        worker.execute {
-            val result = ShizukuShell.grantWidfullPermissions(activity.applicationContext)
-            val res = JSObject()
-            res.put("ok", result.ok)
-            res.put("exitCode", result.exitCode)
-            res.put("output", result.output)
-            invoke.resolve(res)
-        }
-    }
-
-    @Command
-    fun openShizuku(invoke: Invoke) {
-        val opened = ShizukuShell.openManager(activity.applicationContext)
-        invoke.resolve(JSObject().put("opened", opened))
     }
 
     @Command
