@@ -1,41 +1,23 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { onMount } from 'svelte';
   import House from '@lucide/svelte/icons/house';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import Settings from '@lucide/svelte/icons/settings';
   import Terminal from '@lucide/svelte/icons/terminal';
   import NavBar, { type NavBarItem } from '@3pino/ui-kit-web/NavBar.svelte';
-  import { isBackKey, startBackNav } from '@3pino/app-kit-web/core/backNav';
-  import { startContextMenuGuard } from '@3pino/app-kit-web/core/contextMenu';
-  import { externalLinkHref } from '@3pino/app-kit-web/core/externalLink';
-  import { isTauri } from '@3pino/app-kit-web/core/platform';
-  import { startViewportSync, startZoomGuard } from '@3pino/app-kit-web/core/viewport';
+  import { startAppShell } from '@3pino/app-kit-web/shell';
   import ConfirmDialog from '@3pino/app-kit-web/shell/ConfirmDialog.svelte';
   import Toasts from '@3pino/app-kit-web/shell/Toasts.svelte';
-  import { showUpdateBadge, startUpdateWatch, UPDATE_BADGE_LABEL } from '@3pino/app-kit-web/updater';
-  import { openUrl } from '@tauri-apps/plugin-opener';
+  import { showUpdateBadge, UPDATE_BADGE_LABEL } from '@3pino/app-kit-web/updater';
   import Home from './components/Home.svelte';
   import LockEditor from './components/LockEditor.svelte';
   import SettingsPage from './components/Settings.svelte';
   import ShizukuPage from './components/ShizukuPage.svelte';
-  import { isAndroid } from './lib/native';
   import { store } from './lib/store.svelte';
   import { ui, type Tab } from './lib/ui.svelte';
   import { updater } from './lib/updater.svelte';
 
   onMount(() => {
-    const stopViewport = startViewportSync();
-    const stopZoom = startZoomGuard();
-    const stopMenu = startContextMenuGuard();
-    const stopUpdate = startUpdateWatch({
-      updater,
-      keyPrefix: 'widfull',
-      notify: (version) =>
-        ui.toast(`新しいバージョン v${version} があります`, 'info', {
-          label: '設定を開く',
-          run: () => ui.selectTab('settings'),
-        }),
-    });
     void store.loadAll().catch((e) => ui.toast(String(e), 'error'));
 
     const syncStatus = () => {
@@ -51,62 +33,24 @@
       clearInterval(timer);
       document.removeEventListener('visibilitychange', syncStatus);
       window.removeEventListener('focus', syncStatus);
-      stopViewport();
-      stopZoom();
-      stopMenu();
-      stopUpdate();
     };
   });
 
-  onMount(() => {
-    const onClick = (e: MouseEvent) => {
-      const href = externalLinkHref(e, location.origin);
-      if (!href) return;
-      e.preventDefault();
-      void openUrl(href);
-    };
-    document.addEventListener('click', onClick);
-    return () => document.removeEventListener('click', onClick);
-  });
-
-  onMount(() => {
-    if (!isTauri() || isAndroid) return;
-    const onKey = (e: KeyboardEvent) => {
-      const ctrlShiftI = e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i');
-      if (!ctrlShiftI && e.key !== 'F12') return;
-      e.preventDefault();
-      void import('@tauri-apps/api/core').then(({ invoke }) => invoke('open_devtools'));
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
-
-  onMount(() => {
-    if (isAndroid) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (!isBackKey(e) || !ui.back()) return;
-      e.preventDefault();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
-
-  $effect(() => {
-    const req = ui.shell.confirmReq;
-    if (!req) return;
-    return ui.pushLayer(() => req.resolve(false));
-  });
-
-  $effect(() => {
-    if (!isAndroid) return;
-    const nav = startBackNav({ depth: () => ui.depth(), back: () => ui.back() }, history, window, {
-      depthKey: 'widfullDepth',
-    });
-    $effect(() => {
-      void ui.depth();
-      untrack(() => nav.sync());
-    });
-    return () => nav.stop();
+  // Viewport, zoom, context menu, update watch, external links, developer tools (Ctrl+Shift+I / F12),
+  // back (Alt+Left and Android's back), and back cancelling a confirmation.
+  startAppShell({
+    nav: ui,
+    depthKey: 'widfullDepth',
+    update: {
+      updater,
+      keyPrefix: 'widfull',
+      notify: (version) =>
+        ui.toast(`新しいバージョン v${version} があります`, 'info', {
+          label: '設定を開く',
+          run: () => ui.selectTab('settings'),
+        }),
+    },
+    confirmLayer: { request: () => ui.shell.confirmReq, pushLayer: (close) => ui.pushLayer(close) },
   });
 
   const items = $derived<NavBarItem[]>([
