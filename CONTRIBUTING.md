@@ -1,6 +1,6 @@
 # 開発の手引き
 
-widfull の開発・ビルド・リリースの手順です。利用の概要は [README.md](README.md)、設計の一覧は [docs/README.md](docs/README.md) にあります。
+Widfull の開発・ビルド・リリースの手順です。利用の概要は [README.md](README.md)、設計の一覧は [docs/README.md](docs/README.md) にあります。
 
 ## 構成
 

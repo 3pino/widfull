@@ -4,7 +4,7 @@
 
 ## 非 root Android での重ね合わせ方針
 
-Android 12〜16 では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシステムロック画面（Keyguard）より背面に置かれます。そのため widfull は次の 2 つを組み合わせます。
+Android 12〜16 では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシステムロック画面（Keyguard）より背面に置かれます。そのため Widfull は次の 2 つを組み合わせます。
 
 1. **`AccessibilityService` による `TYPE_ACCESSIBILITY_OVERLAY`**
    - システムロック画面より前面にレイアウトを重ねて表示する。
@@ -22,4 +22,4 @@ Android 12〜16 では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウは
 ## Shizuku 連携
 
 - Shizuku（`moe.shizuku.privileged.api` / `af.shizuku.plus.api`）は、tauri-kit の `tauri-plugin-shizuku` を通して使う（必須）。`ShizukuShell` で `settings` コマンドやシステム操作を shell 権限で実行し、ホームの権限の一覧（app-kit-web の `SettingChecks`）は、足りないものを「直す」で付ける（設定画面へは案内しない）。
-- アプリ本体の配布・更新や一括セットアップは [pinohub](https://github.com/3pino/pinohub) との連携を想定する。
+- アプリ本体の配布・更新や一括セットアップは [Pinohub](https://github.com/3pino/pinohub) との連携を想定する。
