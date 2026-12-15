@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: create
-        uses: 3pino/works/.github/actions/release-create@v0.17.0
+        uses: 3pino/works/.github/actions/release-create@v0.17.1
         with:
           app: widfull
 
@@ -44,7 +44,7 @@ jobs:
           shared-key: release-android
       - run: npm ci
         working-directory: app
-      - uses: 3pino/works/.github/actions/android-apk@v0.17.0
+      - uses: 3pino/works/.github/actions/android-apk@v0.17.1
         with:
           app: widfull
           version: ${{ needs.create-release.outputs.version }}
