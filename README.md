@@ -1,4 +1,4 @@
-# widfull
+# Widfull
 
 Android のロック画面・通知画面／クイック設定・ランチャーを 1 つの仕組みでカスタマイズするアプリ（[3pino Works](https://github.com/3pino/works)）。
 
