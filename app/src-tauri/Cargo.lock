@@ -3712,7 +3712,7 @@ dependencies = [
 [[package]]
 name = "tauri-kit"
 version = "0.1.0"
-source = "git+https://github.com/3pino/tauri-kit?tag=v0.7.0#151d8f2bd82412f541d91e648ffdba49e7858092"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.8.0#cb4c0d6fc9ac6eec65293f62b4fae8e47cc87a02"
 dependencies = [
  "serde",
  "serde_json",
@@ -3720,6 +3720,7 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "tauri-plugin-window-state",
 ]
 
 [[package]]
@@ -3755,7 +3756,7 @@ dependencies = [
 [[package]]
 name = "tauri-plugin-apk-updater"
 version = "0.1.0"
-source = "git+https://github.com/3pino/tauri-kit?tag=v0.7.0#151d8f2bd82412f541d91e648ffdba49e7858092"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.8.0#cb4c0d6fc9ac6eec65293f62b4fae8e47cc87a02"
 dependencies = [
  "serde",
  "tauri",
@@ -3765,7 +3766,7 @@ dependencies = [
 [[package]]
 name = "tauri-plugin-haptics"
 version = "0.1.0"
-source = "git+https://github.com/3pino/tauri-kit?tag=v0.7.0#151d8f2bd82412f541d91e648ffdba49e7858092"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.8.0#cb4c0d6fc9ac6eec65293f62b4fae8e47cc87a02"
 dependencies = [
  "tauri",
  "tauri-plugin",
@@ -3806,7 +3807,7 @@ dependencies = [
 [[package]]
 name = "tauri-plugin-shizuku"
 version = "0.1.0"
-source = "git+https://github.com/3pino/tauri-kit?tag=v0.7.0#151d8f2bd82412f541d91e648ffdba49e7858092"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.8.0#cb4c0d6fc9ac6eec65293f62b4fae8e47cc87a02"
 dependencies = [
  "tauri",
  "tauri-plugin",
@@ -3868,6 +3869,21 @@ version = "0.1.0"
 dependencies = [
  "tauri",
  "tauri-plugin",
+]
+
+[[package]]
+name = "tauri-plugin-window-state"
+version = "2.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9c7ac6e8c4ace7deb355d922d1fb82cce3d5b9801b1b64ce0243f2f2d0040219"
+dependencies = [
+ "bitflags",
+ "log",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -4632,9 +4648,7 @@ dependencies = [
  "tauri-plugin-apk-updater",
  "tauri-plugin-haptics",
  "tauri-plugin-opener",
- "tauri-plugin-process",
  "tauri-plugin-shizuku",
- "tauri-plugin-updater",
  "tauri-plugin-widfull",
 ]
 

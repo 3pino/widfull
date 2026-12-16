@@ -12,6 +12,7 @@ Widfull の開発・ビルド・リリースの手順です。利用の概要は
 ## テスト・検査
 
 ```sh
+git config core.hooksPath .githooks   # 一度だけ。commit の前に check-typos --staged（誤字・画面の言葉）を動かす
 npx --yes -p github:3pino/works#v0.17.3 check-docs
 npx --yes -p github:3pino/works#v0.17.3 check-typos
 cd app && npm install && npm run check && npm test

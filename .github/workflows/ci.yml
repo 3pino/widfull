@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
-      - run: npx --yes -p github:3pino/works#v0.17.3 check-docs
-      - run: npx --yes -p github:3pino/works#v0.17.3 check-typos
-      - run: npx --yes -p github:3pino/works#v0.17.3 check-app widfull
-      - run: npx --yes -p github:3pino/works#v0.17.3 release-version check
+      - run: npx --yes -p github:3pino/works#claude/ci-release check-docs
+      - run: npx --yes -p github:3pino/works#claude/ci-release check-typos
+      - run: npx --yes -p github:3pino/works#claude/ci-release check-app widfull
+      - run: npx --yes -p github:3pino/works#claude/ci-release release-version check
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -34,45 +34,15 @@ jobs:
       - run: npm test
         working-directory: app
 
+  # Android（実機向けの arm64。デバッグ署名）と Kotlin の試験（3pino/works の tauri-build）
   android:
     runs-on: ubuntu-26.04
-    env:
-      NDK_VERSION: 29.0.14206865
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: 3pino/works/.github/actions/tauri-build@claude/ci-release
         with:
-          distribution: temurin
-          java-version: 21
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: app/src-tauri
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('app/src-tauri/gen/android/**/*.gradle*', 'app/src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties', 'app/src-tauri/plugins/**/*.kts', 'app/src-tauri/plugins/gradle-versions.properties') }}
-          restore-keys: gradle-${{ runner.os }}-
-      - name: Android SDK / NDK
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-36" "platforms;android-37.0" "build-tools;36.0.0" "ndk;${NDK_VERSION}"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
-      - run: npm ci
-        working-directory: app
-      - name: Build debug APK
-        run: npx tauri android build --debug --target aarch64 --apk
-        working-directory: app
-      - name: Kotlin unit tests
-        run: ./gradlew :tauri-plugin-widfull:testDebugUnitTest :tauri-plugin-apk-updater:testDebugUnitTest
-        working-directory: app/src-tauri/gen/android
+          job: android-debug
+          app: widfull
+          project-path: app
+          sdk-packages: platforms;android-36 platforms;android-37.0 build-tools;36.0.0
+          gradle-tests: :tauri-plugin-widfull:testDebugUnitTest :tauri-plugin-apk-updater:testDebugUnitTest
