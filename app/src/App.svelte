@@ -5,6 +5,7 @@
   import Settings from '@lucide/svelte/icons/settings';
   import Terminal from '@lucide/svelte/icons/terminal';
   import NavBar, { type NavBarItem } from '@3pino/ui-kit-web/NavBar.svelte';
+  import { watchTabSlide } from '@3pino/ui-kit-web/slide.svelte';
   import { startAppShell } from '@3pino/app-kit-web/shell';
   import ConfirmDialog from '@3pino/app-kit-web/shell/ConfirmDialog.svelte';
   import Toasts from '@3pino/app-kit-web/shell/Toasts.svelte';
@@ -59,10 +60,18 @@
     { id: 'shizuku', label: 'Shizuku', icon: Terminal },
     { id: 'settings', label: 'Settings', icon: Settings, alert: showUpdateBadge(updater.state) ? UPDATE_BADGE_LABEL : null },
   ]);
+
+  let mainEl = $state<HTMLElement>();
+  watchTabSlide({
+    host: () => mainEl,
+    tab: () => ui.tab,
+    order: () => items.map((i) => i.id),
+    vertical: () => !ui.isMobile,
+  });
 </script>
 
 <div class="shell" class:shell-mobile={ui.isMobile}>
-  <main class="shell-main">
+  <main class="shell-main" bind:this={mainEl}>
     {#if ui.tab === 'home'}
       <Home />
     {:else if ui.tab === 'lockscreen'}
