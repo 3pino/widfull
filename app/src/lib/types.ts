@@ -93,10 +93,6 @@ export type ShizukuState =
 
 export interface WidfullStatus {
   accessibilityEnabled: boolean;
-  overlayPermission: boolean;
-  notificationAccess: boolean;
-  cameraPermission: boolean;
-  batteryUnrestricted: boolean;
   shizukuState: ShizukuState;
   shizukuInstalled?: boolean;
   pinohubInstalled: boolean;

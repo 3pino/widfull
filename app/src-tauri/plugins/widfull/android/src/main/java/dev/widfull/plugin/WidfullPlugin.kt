@@ -1,15 +1,10 @@
 package dev.widfull.plugin
 
-import android.Manifest
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
-import android.os.PowerManager
-import android.provider.Settings
 import androidx.activity.result.ActivityResult
-import androidx.core.content.ContextCompat
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -46,16 +41,8 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun status(invoke: Invoke) {
         val ctx = activity.applicationContext
-        val pm = ctx.getSystemService(PowerManager::class.java)
         val res = JSObject()
         res.put("accessibilityEnabled", WidfullAccessibilityService.isEnabledInSettings(ctx))
-        res.put("overlayPermission", Settings.canDrawOverlays(ctx))
-        res.put("notificationAccess", WidfullNotificationListener.isEnabled(ctx))
-        res.put(
-            "cameraPermission",
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
-        )
-        res.put("batteryUnrestricted", pm?.isIgnoringBatteryOptimizations(ctx.packageName) ?: false)
         res.put("shizukuState", ShizukuShell.state(ctx).code)
         res.put("shizukuInstalled", ShizukuShell.installedManager(ctx) != null)
         res.put("pinohubInstalled", ShizukuShell.isInstalled(ctx, "dev.pinohub.app"))

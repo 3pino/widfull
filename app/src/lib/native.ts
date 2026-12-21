@@ -54,10 +54,6 @@ export const native = {
     if (!isAndroid) {
       return {
         accessibilityEnabled: false,
-        overlayPermission: false,
-        notificationAccess: false,
-        cameraPermission: false,
-        batteryUnrestricted: false,
         shizukuState: 'unsupported',
         shizukuInstalled: false,
         pinohubInstalled: false,
