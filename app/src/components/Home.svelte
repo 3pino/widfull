@@ -20,7 +20,7 @@
 
   const status = $derived(store.status);
 
-  // 必要な Android の設定。足りないものは「直す」で、Shizuku を通して付ける（設定画面へは案内しない）
+  // 必要な Android の設定。足りないものは「修正」で、Shizuku を通して付ける（設定画面へは案内しない）
   const PERMISSIONS: { id: SettingId; name: string; description: string }[] = [
     {
       id: 'accessibility:dev.widfull.plugin.WidfullAccessibilityService',
