@@ -20,7 +20,7 @@ Android のロック画面・通知画面／クイック設定・ランチャー
 - 非 root で動作（`SYSTEM_ALERT_WINDOW` / `AccessibilityService` / `NotificationListenerService` を利用）
 - 必要な権限は、ホームの「直す」のボタン 1 つで付ける。一部のシステム設定変更とあわせて [Shizuku](https://github.com/RikkaApps/Shizuku) を利用（必須）
 
-開発手順や設計の詳細は [CONTRIBUTING.md](CONTRIBUTING.md) と [docs/README.md](docs/README.md) を参照してください。
+開発手順や設計の詳細は [CONTRIBUTING.md](CONTRIBUTING.md) と [development/README.md](development/README.md) を参照してください。
 
 ## ライセンス
 
