@@ -21,24 +21,12 @@
   const status = $derived(store.status);
 
   // 必要な Android の設定。足りないものは「修正」で、Shizuku を通して付ける（設定画面へは案内しない）
-  const PERMISSIONS: { id: SettingId; name: string; description: string }[] = [
-    {
-      id: 'accessibility:dev.widfull.plugin.WidfullAccessibilityService',
-      name: 'ユーザー補助サービス（必須）',
-      description: 'ロック画面より前面にカスタム UI を表示します',
-    },
-    { id: 'overlay', name: '他のアプリの上に重ねて表示', description: 'ロック解除後の起動や補助表示に使用します' },
-    {
-      id: 'notification_listener:dev.widfull.plugin.WidfullNotificationListener',
-      name: '通知へのアクセス',
-      description: 'ロック画面に通知一覧を表示します',
-    },
-    { id: 'battery', name: '電池の最適化から除外', description: '常駐サービスが OS に停止されにくくします' },
-    {
-      id: 'permission:android.permission.CAMERA',
-      name: 'カメラ（フラッシュライト制御）',
-      description: 'ロック画面のライトボタンに使用します',
-    },
+  const PERMISSIONS: { id: SettingId; name: string }[] = [
+    { id: 'accessibility:dev.widfull.plugin.WidfullAccessibilityService', name: 'ユーザー補助サービス' },
+    { id: 'overlay', name: '他のアプリの上に重ねて表示' },
+    { id: 'notification_listener:dev.widfull.plugin.WidfullNotificationListener', name: '通知へのアクセス' },
+    { id: 'battery', name: '電池の最適化から除外' },
+    { id: 'permission:android.permission.CAMERA', name: 'カメラ' },
   ];
 
   async function toggleEnabled(enabled: boolean) {
@@ -87,7 +75,7 @@
       </SettingRow>
     </Section>
 
-    <Section title="権限">
+    <Section title="設定">
       {#if isAndroid}
         <SettingChecks
           items={PERMISSIONS}
