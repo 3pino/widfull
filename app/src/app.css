@@ -16,18 +16,6 @@
   margin-left: var(--space-2);
   vertical-align: middle;
 }
-.check-bad > .setting-row-icon,
-.service-bad > .setting-row-icon {
-  color: var(--danger);
-}
-.check-warn > .setting-row-icon,
-.service-warn > .setting-row-icon {
-  color: var(--warning);
-}
-.check-ok > .setting-row-icon,
-.service-ok > .setting-row-icon {
-  color: var(--success);
-}
 
 /* ---- ロック画面プレビュー（不透明・フラット） ---- */
 .lock-preview-wrap {

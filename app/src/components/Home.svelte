@@ -68,7 +68,7 @@
         name="カスタムロック画面"
         description={`${status.deviceModel} (Android ${status.androidRelease})`}
         icon={store.config.enabled ? (status.accessibilityEnabled ? CircleCheck : CircleAlert) : Lock}
-        class={store.config.enabled ? (status.accessibilityEnabled ? 'service-ok' : 'check-warn') : ''}
+        class={store.config.enabled ? (status.accessibilityEnabled ? 'check-ok' : 'check-warn') : ''}
       >
         {#snippet control()}
           <Toggle
