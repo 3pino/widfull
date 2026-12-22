@@ -1,12 +1,14 @@
 # 開発の手引き
 
+最終更新: v0.0.1-beta.8
+
 Widfull の開発・ビルド・リリースの手順です。利用の概要は [README.md](README.md)、設計の一覧は [development/README.md](development/README.md) にあります。
 
 ## 構成
 
 - `app/`: Tauri + Svelte の設定・レイアウトエディタ画面（[@3pino/design-system](https://github.com/3pino/design-system)・[ui-kit-web](https://github.com/3pino/ui-kit-web)・[app-kit-web](https://github.com/3pino/app-kit-web) を利用）
-- `app/src-tauri/plugins/widfull/`: Android ネイティブ実装（Kotlin）
-  - ロック画面のオーバーレイ／`showWhenLocked` Activity・`AppWidgetHost`・Shizuku 連携・通知取得・アクション実行
+- `app/src-tauri/plugins/widfull/`: Android ネイティブ実装（Kotlin）。ロック画面の表示・`AppWidgetHost`・通知取得・アクション実行
+- Shizuku・アプリの更新などは [tauri-kit](https://github.com/3pino/tauri-kit) のプラグインを使う
 - 共通のルール・リリース手順は [3pino/works](https://github.com/3pino/works) に従います。
 
 ## テスト・検査
@@ -15,12 +17,24 @@ Widfull の開発・ビルド・リリースの手順です。利用の概要は
 git config core.hooksPath .githooks   # 一度だけ。commit の前に check-typos --staged（誤字・画面の言葉）を動かす
 npx --yes -p github:3pino/works#v0.21.0 check-docs
 npx --yes -p github:3pino/works#v0.21.0 check-typos
-cd app && npm install && npm run check && npm test
-cd app/src-tauri && cargo check
-cd app/src-tauri/gen/android && ./gradlew :tauri-plugin-widfull:testDebugUnitTest
+npx --yes -p github:3pino/works#v0.21.0 check-pins
+npx --yes -p github:3pino/works#v0.21.0 check-app widfull
+npx --yes -p github:3pino/works#v0.21.0 release-version check
+cd app && npm ci && npm run check && npm test
 ```
 
+Kotlin の試験は、Android のビルドで Gradle の設定ファイルが生成されたあとに動かします。
+
+```sh
+cd app/src-tauri/gen/android
+./gradlew :tauri-plugin-widfull:testDebugUnitTest :tauri-plugin-apk-updater:testDebugUnitTest
+```
+
+プルリクエストと `main` への push では、CI がこれらの検査（`check-*`・型・試験）と Android のデバッグビルドを動かします。
+
 ## ビルド（Android）
+
+Java 21 と、NDK を含む Android SDK が必要です。
 
 ```sh
 cd app
@@ -28,12 +42,14 @@ export ANDROID_HOME=$HOME/Android/Sdk NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865 J
 npx tauri android build --debug --target aarch64 --apk
 ```
 
-デバッグ版もリリースと同じ署名鍵（`~/.config/widfull-keys/android.jks`）がある場合は同じ鍵で署名するため、入れ替えてもアンインストールは不要です。
+署名鍵（`~/.config/widfull-keys/android.jks` と `android.password`）がある場合は、デバッグ版もリリースと同じ鍵で署名するため、入れ替えてもアンインストールは不要です。
 
 ## リリース
 
 ```sh
-npx --yes -p github:3pino/works#v0.21.0 release-version bump 0.1.0
-git commit -am "v0.1.0" && git push
-git tag -a v0.1.0 -m "v0.1.0" && git push origin v0.1.0
+npx --yes -p github:3pino/works#v0.21.0 release-version bump <版>
+git commit -am "v<版>" && git push
+git tag -a v<版> -m "v<版>" && git push origin v<版>
 ```
+
+タグの push で、Release ワークフローが署名した APK を GitHub Releases に公開します。ベータ版（`X.Y.Z-beta.N`）はプレリリースになります。
