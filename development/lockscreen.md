@@ -1,25 +1,83 @@
-# ロック画面の仕組み（Phase 1）
+# ロック画面の仕組み
 
-状態: 設計・基礎実装中
+最終更新: v0.0.1-beta.8
+
+実装は `app/src-tauri/plugins/widfull/android/`（Kotlin）、設定画面は `app/src/` にあります。
 
 ## 非 root Android での重ね合わせ方針
 
-Android 12〜16 では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシステムロック画面（Keyguard）より背面に置かれます。そのため Widfull は次の 2 つを組み合わせます。
+Android では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシステムのロック画面（Keyguard）より背面に置かれます。そのため Widfull は `AccessibilityService`（`WidfullAccessibilityService`）を使います。表示方式は設定で選びます（`overlayMode`）。
 
-1. **`AccessibilityService` による `TYPE_ACCESSIBILITY_OVERLAY`**
-   - システムロック画面より前面にレイアウトを重ねて表示する。
-   - 画面内指紋センサー（UDFPS）を使うデバイスでは、指定された指紋アイコン領域をオーバーレイに含めない（またはタッチ透過にする）設定を用意し、センサー操作を妨げないようにする。
-2. **`showWhenLocked` Activity（補助・認証ハブ）**
-   - `KeyguardManager.requestDismissKeyguard()` を呼ぶため、および緊急回避的にロック画面上で専用画面を開くために `LockScreenActivity`（`setShowWhenLocked(true)`）を保持する。
+| 表示方式 | 描き方 |
+| --- | --- |
+| `accessibility`（既定） | `TYPE_ACCESSIBILITY_OVERLAY` のウィンドウを、背景 1 枚とアイテムごとに 1 枚、ロック画面の前面に重ねる。背景はタッチを受けず、アイテムの無い場所の操作は下に通る |
+| `activity` | サービスが `showWhenLocked` の `LockScreenActivity` を起動し、全画面で描く |
 
-## ロック画面上の動作パターン
+どちらの方式も、ユーザー補助サービスが画面の点灯を受けて表示します。
 
-| パターン | 用途 | 動作 |
+## 表示と非表示
+
+- カスタムロック画面が有効で、ロック中のときに表示する。`SCREEN_ON`、設定の保存、表示中の通知の変化で描き直す
+- `SCREEN_OFF` と `USER_PRESENT`（解除）で消す
+- 次の操作で閉じたあとは、次に画面を消すまで表示しない
+
+| 操作 | 設定（既定はすべてオン） |
+| --- | --- |
+| 「閉じる」のアイテムか「オーバーレイを閉じる」のアクション | なし（常に閉じる） |
+| アプリ・カメラ・アクション・ウィジェットの操作 | `dismissOnAction` |
+| 表示中の音量キー | `dismissOnVolumeKey` |
+| 点灯から 0.15〜3 秒で消灯し、3 秒以内に再点灯（この回は表示しない） | `dismissOnPowerCycle` |
+
+## 配置
+
+- 画面の内側（左右 16dp、上 48dp、下 36dp を除く）を、4 列 × 8 行のグリッドに分ける。アイテムは列・行・横幅・縦幅を持つ
+- 既定の配置は、時計、通知、閉じる、指紋、ライト、カメラ
+- 「プレビュー」は、同じ配置をロックしていない画面に `LockScreenActivity` で表示する
+
+| 種類（`kind`） | 内容 |
+| --- | --- |
+| `clock` | 時刻と日付 |
+| `notifications` | 通知の一覧（グループの要約を除き、新しい順に既定 4 件、各 1 行）。タップの操作はない |
+| `app` | ランチャーに出るアプリの起動 |
+| `camera` | セキュアカメラ（`STILL_IMAGE_CAMERA_SECURE`。起動できなければ通常のカメラ） |
+| `action` | 下のアクション |
+| `app_widget` | Android ウィジェット（`AppWidgetHost`）。選択時に、必要ならウィジェットの設定画面を開く |
+| `fingerprint` | 指紋アイコン。タップできる場合はロックの解除を求める |
+| `dismiss` | 閉じて通常のロック画面を出す |
+
+アクションは次のとおりです。
+
+| `actionId` | 内容 | 必要なもの |
 | --- | --- | --- |
-| パターン A（解除なし） | セキュアカメラ・内蔵アクション／トグル・Android ウィジェット・通知確認 | オーバーレイ／ロック画面上で直接実行・操作する（カメラは `STILL_IMAGE_CAMERA_SECURE`） |
-| パターン B（解除して起動） | 配置した一般アプリ・アプリショートカット | `LockScreenActivity` 経由で `requestDismissKeyguard()` を要求し、指紋または PIN 認証の成功後に対象アプリを起動する |
+| `flashlight` | ライトの切り替え | — |
+| `ringer` | 通常 / バイブ / サイレントの切り替え | — |
+| `dnd` | 通知オフの切り替え | 通知ポリシーへのアクセス（ホームの権限の一覧には含まれない） |
+| `volume_up` / `volume_down` | メディア音量 | — |
+| `wifi` / `bluetooth` | 切り替え | Shizuku |
+| `screenshot` / `lock_now` | 撮影・画面オフ | ユーザー補助（Android 9 以降） |
+| `expand_shade` | 通知パネルを開く | ユーザー補助 |
+| `dismiss_overlay` | 閉じる | — |
+| `shizuku_cmd` | 任意の shell コマンド | Shizuku |
 
-## Shizuku 連携
+## ロックの解除
 
-- Shizuku（`moe.shizuku.privileged.api` / `af.shizuku.plus.api`）は、tauri-kit の `tauri-plugin-shizuku` を通して使う（必須）。`ShizukuShell` で `settings` コマンドやシステム操作を shell 権限で実行し、ホームの権限の一覧（app-kit-web の `SettingChecks`）は、足りないものを「直す」で付ける（設定画面へは案内しない）。
-- アプリ本体の配布・更新や一括セットアップは [Pinohub](https://github.com/3pino/pinohub) との連携を想定する。
+| 対象 | 動作 |
+| --- | --- |
+| 解除なし（カメラ・アクション・ウィジェット・通知の確認） | ロック画面上でそのまま実行する |
+| アプリ、解除を要求する（`unlockRequired`）カメラ・アクション | `LockScreenActivity` が `requestDismissKeyguard()` を呼び、指紋や PIN の認証に成功したあとで実行する |
+
+アプリは `unlockRequired` の値に関係なく解除を求めます。ウィジェットには `unlockRequired` は効きません。
+
+## 画面内指紋センサー（UDFPS）
+
+`udfpsCutout` が有効なとき、指定した円（既定は横 50%・縦 80%、半径 42dp）に重なるアイテムと指紋アイコンは、タッチを受けずに下へ通します。描画は残ります。画面から変えられるのは、有効・無効と縦位置です。この処理は `accessibility` 方式のものです。
+
+## 設定の保存
+
+アプリの内部領域の `widfull-config.json` に保存します。無い場合は、以前の名前の `fullwid-config.json` を読みます。
+
+## 権限と Shizuku
+
+- Shizuku（`moe.shizuku.privileged.api`。Shizuku+ は `af.shizuku.plus.api`）は、tauri-kit の `tauri-plugin-shizuku` を通して使う（必須）。`ShizukuShell` で `settings` コマンドやシステム操作を shell 権限で実行する
+- ホームの権限の一覧（app-kit-web の `SettingChecks`）は、足りないものを「修正」で付ける（設定画面へは案内しない）
+- Shizuku の画面では、状態の確認と、コマンドの実行テストができる
