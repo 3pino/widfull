@@ -15,13 +15,15 @@ Widfull の開発・ビルド・リリースの手順です。利用の概要は
 
 ```sh
 git config core.hooksPath .githooks   # 一度だけ。commit の前に check-typos --staged（誤字・画面の言葉）を動かす
-npx --yes -p github:3pino/works#v0.21.0 check-docs
-npx --yes -p github:3pino/works#v0.21.0 check-typos
-npx --yes -p github:3pino/works#v0.21.0 check-pins
-npx --yes -p github:3pino/works#v0.21.0 check-app widfull
-npx --yes -p github:3pino/works#v0.21.0 release-version check
+npx --yes -p github:3pino/works#v0.22.0 check-docs
+npx --yes -p github:3pino/works#v0.22.0 check-typos
+npx --yes -p github:3pino/works#v0.22.0 check-pins
+npx --yes -p github:3pino/works#v0.22.0 check-app widfull
+npx --yes -p github:3pino/works#v0.22.0 release-version check
 cd app && npm ci && npm run check && npm test
 ```
+
+push の前には、`.githooks/pre-push` が CI の検査のうちコンパイルの要らないものを動かします。
 
 Kotlin の試験は、Android のビルドで Gradle の設定ファイルが生成されたあとに動かします。
 
@@ -47,7 +49,7 @@ npx tauri android build --debug --target aarch64 --apk
 ## リリース
 
 ```sh
-npx --yes -p github:3pino/works#v0.21.0 release-version bump <版>
+npx --yes -p github:3pino/works#v0.22.0 release-version bump <版>
 git commit -am "v<版>" && git push
 git tag -a v<版> -m "v<版>" && git push origin v<版>
 ```
