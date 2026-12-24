@@ -85,13 +85,23 @@ class ConfigStoreTest {
         put("3pino-works/widfull/settings.jsonc", dim(20))
         assertEquals(20, ConfigStore.loadOrLast(filesDir).backgroundDim)
         newSettings.writeText("{")
-        assertThrows(Exception::class.java) { ConfigStore.read(filesDir) }
+        assertThrows(BrokenSettingsException::class.java) { ConfigStore.read(filesDir) }
         assertEquals(20, ConfigStore.loadOrLast(filesDir).backgroundDim)
 
         ConfigStore.write(filesDir, WidfullConfig(backgroundDim = 60))
         assertEquals(60, ConfigStore.read(filesDir).backgroundDim)
         val kept = newSettings.parentFile!!.listFiles()!!.single { it.name.startsWith("settings.jsonc.broken-") }
         assertEquals("{", kept.readText())
+    }
+
+    @Test
+    fun aFileThatCannotBeReadIsNotTreatedAsMissing() {
+        record()
+        newSettings.mkdirs()
+        val error = assertThrows(Exception::class.java) { ConfigStore.read(filesDir) }
+        assertFalse(error is BrokenSettingsException)
+        assertThrows(Exception::class.java) { ConfigStore.write(filesDir, WidfullConfig()) }
+        assertTrue(newSettings.isDirectory)
     }
 
     @Test

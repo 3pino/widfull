@@ -15,11 +15,11 @@
   import SettingsPage from './components/Settings.svelte';
   import ShizukuPage from './components/ShizukuPage.svelte';
   import { store } from './lib/store.svelte';
-  import { ui, type Tab } from './lib/ui.svelte';
+  import { errorText, ui, type Tab } from './lib/ui.svelte';
   import { updater } from './lib/updater.svelte';
 
   onMount(() => {
-    void store.loadAll().catch((e) => ui.toast(String(e), 'error'));
+    void store.loadAll().catch((e) => ui.toast(errorText(e), 'error'));
 
     const syncStatus = () => {
       if (document.visibilityState === 'visible') {

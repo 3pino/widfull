@@ -78,6 +78,9 @@ fun defaultLockscreenLayout(): SurfaceLayout = SurfaceLayout(
  * The migration runs before the webview exists, and only [saveRawJson] (a webview command) writes,
  * so nothing here writes while the files are being copied.
  */
+/** The settings file was read but cannot be parsed. */
+class BrokenSettingsException(cause: Throwable) : Exception(cause)
+
 object ConfigStore {
     private const val TAG = "WidfullConfigStore"
     private const val APP_DIR = "3pino-works/widfull"
@@ -118,13 +121,16 @@ object ConfigStore {
 
     @Synchronized
     internal fun read(filesDir: File): WidfullConfig {
-        val file = if (usesNewFolder(filesDir)) {
-            newFile(filesDir).takeIf { it.exists() }
+        val text = if (usesNewFolder(filesDir)) {
+            readIfPresent(newFile(filesDir))
         } else {
-            File(filesDir, FILE_NAME).takeIf { it.exists() }
-                ?: File(filesDir, LEGACY_FILE_NAME).takeIf { it.exists() }
+            readIfPresent(File(filesDir, FILE_NAME)) ?: readIfPresent(File(filesDir, LEGACY_FILE_NAME))
         }
-        val parsed = file?.let { parse(it.readText()) } ?: WidfullConfig()
+        val parsed = if (text == null) {
+            WidfullConfig()
+        } else {
+            runCatching { parse(text) }.getOrElse { throw BrokenSettingsException(it) }
+        }
         lastLoaded = parsed
         return parsed
     }
@@ -132,19 +138,24 @@ object ConfigStore {
     @Synchronized
     internal fun write(filesDir: File, cfg: WidfullConfig) {
         val target = if (usesNewFolder(filesDir)) newFile(filesDir) else File(filesDir, FILE_NAME)
-        if (target.exists()) {
-            val text = target.readText()
-            // A broken file is kept beside the new one instead of being overwritten.
-            if (runCatching { parse(text) }.isFailure) {
-                val kept = File(target.parentFile, "${target.name}.broken-${System.currentTimeMillis()}")
-                Files.move(target.toPath(), kept.toPath())
-            }
+        val text = readIfPresent(target)
+        // A broken file is kept beside the new one instead of being overwritten.
+        if (text != null && runCatching { parse(text) }.isFailure) {
+            val kept = File(target.parentFile, "${target.name}.broken-${System.currentTimeMillis()}")
+            Files.move(target.toPath(), kept.toPath())
         }
         replaceFile(target, toJson(cfg).toString())
         lastLoaded = cfg
     }
 
     private fun newFile(filesDir: File) = File(filesDir, "$APP_DIR/settings.jsonc")
+
+    /** null only when there is no such file; any other failure to read it is thrown. */
+    private fun readIfPresent(file: File): String? = try {
+        String(Files.readAllBytes(file.toPath()), Charsets.UTF_8)
+    } catch (_: NoSuchFileException) {
+        null
+    }
 
     /**
      * The rule shared with Rust's `app_paths::migrate::active_side`: no record means the old side,

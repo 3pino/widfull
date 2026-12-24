@@ -66,7 +66,8 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
             invoke.resolve(res)
         }.onFailure {
             Log.w(TAG, "cannot read the settings", it)
-            invoke.reject("設定を読み込めません")
+            // The screen offers to start over only for a broken file.
+            invoke.reject("設定を読み込めません", if (it is BrokenSettingsException) "broken_settings" else null)
         }
     }
 

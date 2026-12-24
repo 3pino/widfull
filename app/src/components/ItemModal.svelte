@@ -17,7 +17,7 @@
     type LockItem,
     type LockItemKind,
   } from '../lib/types';
-  import { ui } from '../lib/ui.svelte';
+  import { errorText, ui } from '../lib/ui.svelte';
 
   let {
     initial,
@@ -72,7 +72,7 @@
     try {
       await store.loadApps();
     } catch (e) {
-      ui.toast(String(e), 'error');
+      ui.toast(errorText(e), 'error');
     } finally {
       loadingApps = false;
     }
@@ -106,7 +106,7 @@
       label = widgetProvider;
       ui.toast(`ウィジェット「${widgetProvider}」を紐付けました`);
     } catch (e) {
-      ui.toast(String(e), 'error');
+      ui.toast(errorText(e), 'error');
     }
   }
 
