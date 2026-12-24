@@ -4,6 +4,7 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
@@ -32,6 +33,8 @@ class RunActionArgs {
     var shellCommand: String = ""
 }
 
+private const val TAG = "WidfullPlugin"
+
 @TauriPlugin
 class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
     private val worker = Executors.newSingleThreadExecutor()
@@ -55,9 +58,16 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun getConfig(invoke: Invoke) {
-        val res = JSObject()
-        res.put("json", ConfigStore.loadRawJson(activity.applicationContext))
-        invoke.resolve(res)
+        runCatching {
+            ConfigStore.loadRawJson(activity.applicationContext)
+        }.onSuccess {
+            val res = JSObject()
+            res.put("json", it)
+            invoke.resolve(res)
+        }.onFailure {
+            Log.w(TAG, "cannot read the settings", it)
+            invoke.reject("設定を読み込めません")
+        }
     }
 
     @Command
@@ -68,7 +78,8 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
         }.onSuccess {
             invoke.resolve()
         }.onFailure {
-            invoke.reject(it.message ?: "failed to save config")
+            Log.w(TAG, "cannot save the settings", it)
+            invoke.reject("設定を保存できません")
         }
     }
 

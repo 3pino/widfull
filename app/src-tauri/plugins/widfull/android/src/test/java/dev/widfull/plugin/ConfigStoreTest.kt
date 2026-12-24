@@ -2,10 +2,98 @@ package dev.widfull.plugin
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class ConfigStoreTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val filesDir: File get() = folder.root
+    private val newSettings get() = File(filesDir, "3pino-works/widfull/settings.jsonc")
+
+    private fun put(path: String, text: String) {
+        File(filesDir, path).apply { parentFile!!.mkdirs() }.writeText(text)
+    }
+
+    private fun record(text: String = """{"schemaVersion":1,"migratedIds":["settings"]}""") =
+        put("3pino-works/widfull/local/migration-state.json", text)
+
+    private fun dim(value: Int) = """{"backgroundDim":$value}"""
+
+    @Test
+    fun freshInstallStartsWithDefaultsAndSavesToTheNewFile() {
+        record()
+        assertEquals(WidfullConfig(), ConfigStore.read(filesDir))
+        ConfigStore.write(filesDir, WidfullConfig(backgroundDim = 10))
+        assertEquals(10, ConfigStore.read(filesDir).backgroundDim)
+        assertTrue(newSettings.exists())
+        assertFalse(File(filesDir, "widfull-config.json").exists())
+    }
+
+    @Test
+    fun usesTheOldFilesUntilMigratedThenOnlyTheNewOne() {
+        put("fullwid-config.json", dim(20))
+        assertEquals(20, ConfigStore.read(filesDir).backgroundDim)
+        put("widfull-config.json", dim(30))
+        assertEquals(30, ConfigStore.read(filesDir).backgroundDim)
+
+        // A save before the migration stays on the old side, so the migration picks it up.
+        ConfigStore.write(filesDir, WidfullConfig(backgroundDim = 40))
+        assertFalse(newSettings.exists())
+
+        // The app migrates while the service is already running: the next read follows.
+        put("3pino-works/widfull/settings.jsonc", File(filesDir, "widfull-config.json").readText())
+        record()
+        ConfigStore.write(filesDir, WidfullConfig(backgroundDim = 50))
+        assertEquals(50, ConfigStore.read(filesDir).backgroundDim)
+        assertTrue(File(filesDir, "widfull-config.json").readText().contains("\"backgroundDim\":40"))
+
+        // A removed new file does not bring the old settings back.
+        newSettings.delete()
+        assertEquals(WidfullConfig(), ConfigStore.read(filesDir))
+    }
+
+    @Test
+    fun aFailedMigrationKeepsTheOldSide() {
+        put("widfull-config.json", dim(20))
+        put("3pino-works/widfull/settings.jsonc", dim(30))
+        assertEquals(20, ConfigStore.read(filesDir).backgroundDim)
+        record("""{"schemaVersion":1,"migratedIds":[]}""")
+        assertEquals(20, ConfigStore.read(filesDir).backgroundDim)
+        record("""{"schemaVersion":2}""")
+        assertEquals(30, ConfigStore.read(filesDir).backgroundDim)
+    }
+
+    @Test
+    fun aBrokenRecordIsAnErrorAndNothingIsWritten() {
+        put("widfull-config.json", dim(20))
+        record("{")
+        assertThrows(Exception::class.java) { ConfigStore.read(filesDir) }
+        assertThrows(Exception::class.java) { ConfigStore.write(filesDir, WidfullConfig()) }
+        assertEquals(dim(20), File(filesDir, "widfull-config.json").readText())
+        assertFalse(newSettings.exists())
+    }
+
+    @Test
+    fun aBrokenSettingsFileIsReportedAndKept() {
+        record()
+        put("3pino-works/widfull/settings.jsonc", dim(20))
+        assertEquals(20, ConfigStore.loadOrLast(filesDir).backgroundDim)
+        newSettings.writeText("{")
+        assertThrows(Exception::class.java) { ConfigStore.read(filesDir) }
+        assertEquals(20, ConfigStore.loadOrLast(filesDir).backgroundDim)
+
+        ConfigStore.write(filesDir, WidfullConfig(backgroundDim = 60))
+        assertEquals(60, ConfigStore.read(filesDir).backgroundDim)
+        val kept = newSettings.parentFile!!.listFiles()!!.single { it.name.startsWith("settings.jsonc.broken-") }
+        assertEquals("{", kept.readText())
+    }
+
     @Test
     fun parsesAndClampsGridAndCutoutValues() {
         val raw = """
