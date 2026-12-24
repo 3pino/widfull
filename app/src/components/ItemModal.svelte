@@ -112,7 +112,7 @@
 
   function submit() {
     if (kind === 'app' && !packageName.trim()) {
-      ui.toast('起動するアプリを選んでください', 'error');
+      ui.toast('起動するアプリを選択してください', 'error');
       return;
     }
     if (kind === 'app_widget' && !appWidgetId) {

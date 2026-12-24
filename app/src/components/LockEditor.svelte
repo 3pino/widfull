@@ -159,7 +159,7 @@
   <Section title="オーバーレイの動作">
     <SettingRow
       name="操作後にオーバーレイを閉じる"
-      description="アプリ・カメラ・アクション・ウィジェットの操作後にロック画面オーバーレイを消します"
+      description="アプリ・カメラ・アクション・ウィジェットの操作後にロック画面オーバーレイを閉じます"
     >
       {#snippet control()}
         <Toggle
@@ -173,7 +173,7 @@
 
     <SettingRow
       name="音量キーでオーバーレイを閉じる"
-      description="ロック画面の表示中に音量ボタンを押すとオーバーレイを消します"
+      description="ロック画面の表示中に音量ボタンを押すとオーバーレイを閉じます"
     >
       {#snippet control()}
         <Toggle
