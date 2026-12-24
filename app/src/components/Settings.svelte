@@ -8,7 +8,7 @@
   import type { Updater } from '@3pino/app-kit-web/updater';
   import { store } from '../lib/store.svelte';
   import type { OverlayMode } from '../lib/types';
-  import { ui } from '../lib/ui.svelte';
+  import { errorText, ui } from '../lib/ui.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
 
   let { updater }: { updater: Updater } = $props();
@@ -19,10 +19,10 @@
 
   async function setMode(mode: OverlayMode) {
     try {
-      await store.saveConfig({ ...store.config, overlayMode: mode });
+      if (!(await store.saveConfig((config) => ({ ...config, overlayMode: mode })))) return;
       ui.toast('表示方式を保存しました');
     } catch (e) {
-      ui.toast(String(e), 'error');
+      ui.toast(errorText(e), 'error');
     }
   }
 </script>

@@ -1,9 +1,14 @@
 package dev.widfull.plugin
 
 import android.content.Context
+import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.CopyOnWriteArraySet
 
 data class UdfpsCutout(
@@ -64,12 +69,27 @@ fun defaultLockscreenLayout(): SurfaceLayout = SurfaceLayout(
     ),
 )
 
+/**
+ * The settings file. It lives in `filesDir/3pino-works/widfull/settings.jsonc` once the app has
+ * migrated it (Rust, `plugins/widfull/src/lib.rs`), and in `filesDir/widfull-config.json` before that.
+ * The services can run before the app does, so the side is read from `migration-state.json` on every
+ * access and never remembered.
+ *
+ * The migration runs before the webview exists, and only [saveRawJson] (a webview command) writes,
+ * so nothing here writes while the files are being copied.
+ */
+/** The settings file was read but cannot be parsed. */
+class BrokenSettingsException(cause: Throwable) : Exception(cause)
+
 object ConfigStore {
+    private const val TAG = "WidfullConfigStore"
+    private const val APP_DIR = "3pino-works/widfull"
     private const val FILE_NAME = "widfull-config.json"
     private const val LEGACY_FILE_NAME = "fullwid-config.json"
+    private const val MIGRATION_ID = "settings"
+    private const val MIGRATION_SCHEMA_VERSION = 1
     private val listeners = CopyOnWriteArraySet<(WidfullConfig) -> Unit>()
-    @Volatile
-    private var cached: WidfullConfig? = null
+    private var lastLoaded: WidfullConfig? = null
 
     fun addListener(listener: (WidfullConfig) -> Unit) {
         listeners.add(listener)
@@ -79,33 +99,99 @@ object ConfigStore {
         listeners.remove(listener)
     }
 
-    fun load(ctx: Context): WidfullConfig {
-        cached?.let { return it }
-        val file = File(ctx.filesDir, FILE_NAME).takeIf { it.exists() }
-            ?: File(ctx.filesDir, LEGACY_FILE_NAME).takeIf { it.exists() }
-        val parsed = if (file != null) {
-            runCatching { parse(file.readText()) }.getOrElse { WidfullConfig() }
-        } else {
-            WidfullConfig()
-        }
-        cached = parsed
-        return parsed
-    }
+    /** For the lock screen: never throws. An unreadable file keeps the last settings read. */
+    fun load(ctx: Context): WidfullConfig = loadOrLast(ctx.filesDir)
 
     fun saveRawJson(ctx: Context, json: String): WidfullConfig {
         val parsed = parse(json)
-        val file = File(ctx.filesDir, FILE_NAME)
-        file.writeText(toJson(parsed).toString())
-        cached = parsed
+        write(ctx.filesDir, parsed)
         listeners.forEach { runCatching { it(parsed) } }
         return parsed
     }
 
-    fun loadRawJson(ctx: Context): String {
-        val file = File(ctx.filesDir, FILE_NAME).takeIf { it.exists() }
-            ?: File(ctx.filesDir, LEGACY_FILE_NAME).takeIf { it.exists() }
-        if (file != null) return file.readText()
-        return toJson(load(ctx)).toString()
+    /** For the settings screen: throws when the file cannot be read, so the screen can say so. */
+    fun loadRawJson(ctx: Context): String = toJson(read(ctx.filesDir)).toString()
+
+    @Synchronized
+    internal fun loadOrLast(filesDir: File): WidfullConfig =
+        runCatching { read(filesDir) }.getOrElse {
+            Log.w(TAG, "cannot read the settings", it)
+            lastLoaded ?: WidfullConfig()
+        }
+
+    @Synchronized
+    internal fun read(filesDir: File): WidfullConfig {
+        val text = if (usesNewFolder(filesDir)) {
+            readIfPresent(newFile(filesDir))
+        } else {
+            readIfPresent(File(filesDir, FILE_NAME)) ?: readIfPresent(File(filesDir, LEGACY_FILE_NAME))
+        }
+        val parsed = if (text == null) {
+            WidfullConfig()
+        } else {
+            runCatching { parse(text) }.getOrElse { throw BrokenSettingsException(it) }
+        }
+        lastLoaded = parsed
+        return parsed
+    }
+
+    @Synchronized
+    internal fun write(filesDir: File, cfg: WidfullConfig) {
+        val target = if (usesNewFolder(filesDir)) newFile(filesDir) else File(filesDir, FILE_NAME)
+        val text = readIfPresent(target)
+        // A broken file is kept beside the new one instead of being overwritten.
+        if (text != null && runCatching { parse(text) }.isFailure) {
+            val kept = File(target.parentFile, "${target.name}.broken-${System.currentTimeMillis()}")
+            Files.move(target.toPath(), kept.toPath())
+        }
+        replaceFile(target, toJson(cfg).toString())
+        lastLoaded = cfg
+    }
+
+    private fun newFile(filesDir: File) = File(filesDir, "$APP_DIR/settings.jsonc")
+
+    /** null only when there is no such file; any other failure to read it is thrown. */
+    private fun readIfPresent(file: File): String? = try {
+        String(Files.readAllBytes(file.toPath()), Charsets.UTF_8)
+    } catch (_: NoSuchFileException) {
+        null
+    }
+
+    /**
+     * The rule shared with Rust's `app_paths::migrate::active_side`: no record means the old side,
+     * and a record that cannot be read or parsed is an error rather than the old side.
+     */
+    private fun usesNewFolder(filesDir: File): Boolean {
+        val bytes = try {
+            Files.readAllBytes(File(filesDir, "$APP_DIR/local/migration-state.json").toPath())
+        } catch (_: NoSuchFileException) {
+            return false
+        }
+        val state = JSONObject(String(bytes, Charsets.UTF_8))
+        if (state.getInt("schemaVersion") > MIGRATION_SCHEMA_VERSION) return true
+        val ids = state.getJSONArray("migratedIds")
+        return (0 until ids.length()).any { ids.getString(it) == MIGRATION_ID }
+    }
+
+    /** Writes beside the target and renames over it, so a reader never sees half a file. */
+    private fun replaceFile(target: File, text: String) {
+        val dir = requireNotNull(target.parentFile)
+        Files.createDirectories(dir.toPath())
+        val temp = File.createTempFile(".settings", ".tmp", dir)
+        try {
+            FileOutputStream(temp).use {
+                it.write(text.toByteArray(Charsets.UTF_8))
+                it.fd.sync()
+            }
+            Files.move(
+                temp.toPath(),
+                target.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
+        } finally {
+            temp.delete()
+        }
     }
 
     fun parse(json: String): WidfullConfig {
@@ -178,6 +264,7 @@ object ConfigStore {
 
     fun toJson(cfg: WidfullConfig): JSONObject {
         val root = JSONObject()
+        root.put("schemaVersion", 1)
         root.put("version", cfg.version)
         root.put("enabled", cfg.enabled)
         root.put("overlayMode", cfg.overlayMode)

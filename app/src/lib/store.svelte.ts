@@ -1,4 +1,5 @@
 import { native } from './native';
+import { ui } from './ui.svelte';
 import {
   createDefaultConfig,
   type InstalledApp,
@@ -36,12 +37,33 @@ class Store {
     return this.apps;
   }
 
-  async saveConfig(next: WidfullConfig) {
+  /** Applies `change` to the saved settings. False when the user cancels. */
+  async saveConfig(change: (config: WidfullConfig) => WidfullConfig): Promise<boolean> {
     this.saving = true;
     try {
-      this.config = await native.setConfig(next);
+      // The screen still shows the defaults after a failed load: read again before saving over it.
+      if (!this.loaded && !(await this.reload())) return false;
+      this.config = await native.setConfig(change(this.config));
+      this.loaded = true;
+      return true;
     } finally {
       this.saving = false;
+    }
+  }
+
+  private async reload(): Promise<boolean> {
+    try {
+      this.config = await native.getConfig();
+      this.loaded = true;
+      return true;
+    } catch (e) {
+      if ((e as { code?: string }).code !== 'broken_settings') throw e;
+      return ui.confirm({
+        title: '設定が壊れています',
+        body: '保存すると初期の配置になります。',
+        okLabel: '保存',
+        danger: true,
+      });
     }
   }
 }

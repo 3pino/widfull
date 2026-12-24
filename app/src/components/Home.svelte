@@ -15,7 +15,7 @@
   import { isAndroid, native } from '../lib/native';
   import { store } from '../lib/store.svelte';
   import { SHIZUKU_SOURCES, SHIZUKU_TEXT } from '../lib/types';
-  import { ui } from '../lib/ui.svelte';
+  import { errorText, ui } from '../lib/ui.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
 
   const status = $derived(store.status);
@@ -31,10 +31,10 @@
 
   async function toggleEnabled(enabled: boolean) {
     try {
-      await store.saveConfig({ ...store.config, enabled });
+      if (!(await store.saveConfig((config) => ({ ...config, enabled })))) return;
       ui.toast(enabled ? 'カスタムロック画面を有効にしました' : 'カスタムロック画面を停止しました');
     } catch (e) {
-      ui.toast(String(e), 'error');
+      ui.toast(errorText(e), 'error');
     }
   }
 
@@ -42,7 +42,7 @@
     try {
       await native.testLockscreenPreview();
     } catch (e) {
-      ui.toast(String(e), 'error');
+      ui.toast(errorText(e), 'error');
     }
   }
 </script>

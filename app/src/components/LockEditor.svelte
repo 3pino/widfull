@@ -9,7 +9,7 @@
   import { native } from '../lib/native';
   import { store } from '../lib/store.svelte';
   import { createDefaultConfig, KIND_LABELS, type LockItem, type WidfullConfig } from '../lib/types';
-  import { ui } from '../lib/ui.svelte';
+  import { errorText, ui } from '../lib/ui.svelte';
   import ItemModal from './ItemModal.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
 
@@ -26,40 +26,40 @@
     return out;
   });
 
-  async function updateConfig(next: WidfullConfig) {
+  async function updateConfig(change: (config: WidfullConfig) => WidfullConfig) {
     try {
-      await store.saveConfig(next);
+      return await store.saveConfig(change);
     } catch (e) {
-      ui.toast(String(e), 'error');
+      ui.toast(errorText(e), 'error');
+      return false;
     }
   }
 
   async function saveItem(item: LockItem) {
-    const exists = lock.items.some((x) => x.id === item.id);
-    const items = exists
-      ? lock.items.map((x) => (x.id === item.id ? item : x))
-      : [...lock.items, item];
-    await updateConfig({
-      ...store.config,
-      lockscreen: { ...lock, items },
+    const saved = await updateConfig((config) => {
+      const current = config.lockscreen.items;
+      const items = current.some((x) => x.id === item.id)
+        ? current.map((x) => (x.id === item.id ? item : x))
+        : [...current, item];
+      return { ...config, lockscreen: { ...config.lockscreen, items } };
     });
     editing = undefined;
-    ui.toast('配置を保存しました');
+    if (saved) ui.toast('配置を保存しました');
   }
 
   async function deleteItem(item: LockItem) {
     if (item.kind === 'app_widget' && item.appWidgetId) {
       await native.removeAppWidget(item.appWidgetId).catch(() => {});
     }
-    await updateConfig({
-      ...store.config,
+    const saved = await updateConfig((config) => ({
+      ...config,
       lockscreen: {
-        ...lock,
-        items: lock.items.filter((x) => x.id !== item.id),
+        ...config.lockscreen,
+        items: config.lockscreen.items.filter((x) => x.id !== item.id),
       },
-    });
+    }));
     editing = undefined;
-    ui.toast('アイテムを削除しました');
+    if (saved) ui.toast('アイテムを削除しました');
   }
 
   async function resetDefaults() {
@@ -70,11 +70,11 @@
       danger: true,
     });
     if (!ok) return;
-    await updateConfig({
+    const saved = await updateConfig((config) => ({
       ...createDefaultConfig(),
-      enabled: store.config.enabled,
-    });
-    ui.toast('既定のレイアウトに戻しました');
+      enabled: config.enabled,
+    }));
+    if (saved) ui.toast('既定のレイアウトに戻しました');
   }
 
   function addAtCell(col: number, row: number) {
@@ -166,7 +166,7 @@
           label="操作後にオーバーレイを閉じる"
           checked={store.config.dismissOnAction}
           onchange={(dismissOnAction) =>
-            void updateConfig({ ...store.config, dismissOnAction })}
+            void updateConfig((config) => ({ ...config, dismissOnAction }))}
         />
       {/snippet}
     </SettingRow>
@@ -180,7 +180,7 @@
           label="音量キーでオーバーレイを閉じる"
           checked={store.config.dismissOnVolumeKey}
           onchange={(dismissOnVolumeKey) =>
-            void updateConfig({ ...store.config, dismissOnVolumeKey })}
+            void updateConfig((config) => ({ ...config, dismissOnVolumeKey }))}
         />
       {/snippet}
     </SettingRow>
@@ -194,7 +194,7 @@
           label="電源の素早いオン/オフで非表示"
           checked={store.config.dismissOnPowerCycle}
           onchange={(dismissOnPowerCycle) =>
-            void updateConfig({ ...store.config, dismissOnPowerCycle })}
+            void updateConfig((config) => ({ ...config, dismissOnPowerCycle }))}
         />
       {/snippet}
     </SettingRow>
@@ -210,7 +210,7 @@
           value={store.config.backgroundDim}
           format={(v) => `${v}%`}
           onchange={(backgroundDim) =>
-            void updateConfig({ ...store.config, backgroundDim })}
+            void updateConfig((config) => ({ ...config, backgroundDim }))}
         />
       {/snippet}
     </SettingRow>
@@ -224,10 +224,10 @@
           label="UDFPS の透過"
           checked={store.config.udfpsCutout.enabled}
           onchange={(enabled) =>
-            void updateConfig({
-              ...store.config,
-              udfpsCutout: { ...store.config.udfpsCutout, enabled },
-            })}
+            void updateConfig((config) => ({
+              ...config,
+              udfpsCutout: { ...config.udfpsCutout, enabled },
+            }))}
         />
       {/snippet}
     </SettingRow>
@@ -242,10 +242,10 @@
             value={store.config.udfpsCutout.yPct}
             format={(v) => `${v}%`}
             onchange={(yPct) =>
-              void updateConfig({
-                ...store.config,
-                udfpsCutout: { ...store.config.udfpsCutout, yPct },
-              })}
+              void updateConfig((config) => ({
+                ...config,
+                udfpsCutout: { ...config.udfpsCutout, yPct },
+              }))}
           />
         {/snippet}
       </SettingRow>

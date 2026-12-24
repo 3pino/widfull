@@ -74,7 +74,11 @@ Android では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシス�
 
 ## 設定の保存
 
-アプリの内部領域の `widfull-config.json` に保存します。無い場合は、以前の名前の `fullwid-config.json` を読みます。
+アプリの内部領域の `filesDir/3pino-works/widfull/settings.jsonc` に保存します。
+
+アプリを起動すると、以前の版の `widfull-config.json`（無ければ `fullwid-config.json`）を一度だけコピーします。元のファイルは残るため、以前の版に戻すと、移行した時点の設定で動きます。移行するまで（コピーに失敗した場合を含む）は、以前の場所を読み書きします。
+
+常駐サービスはアプリより先に動くことがあるため、読み書きのたびに `local/migration-state.json` を読んで場所を決めます。壊れた設定ファイルは、次に保存するときに `settings.jsonc.broken-<時刻>` として残します。
 
 ## 権限と Shizuku
 

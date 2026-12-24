@@ -9,7 +9,7 @@
   import { native } from '../lib/native';
   import { store } from '../lib/store.svelte';
   import { SHIZUKU_TEXT } from '../lib/types';
-  import { ui } from '../lib/ui.svelte';
+  import { errorText, ui } from '../lib/ui.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
 
   let customCmd = $state('settings get system screen_brightness');
@@ -22,7 +22,7 @@
       await shizuku.request();
       await store.refreshStatus();
     } catch (e) {
-      ui.toast(String(e), 'error');
+      ui.toast(errorText(e), 'error');
     }
   }
 
@@ -32,7 +32,7 @@
         ui.toast('Shizuku を開けませんでした', 'error');
       }
     } catch (e) {
-      ui.toast(String(e), 'error');
+      ui.toast(errorText(e), 'error');
     }
   }
 
@@ -42,7 +42,7 @@
       lastOutput = res.output || `exit=${res.exitCode}`;
       if (!res.ok) ui.toast(`終了コード ${res.exitCode}`, 'error');
     } catch (e) {
-      ui.toast(String(e), 'error');
+      ui.toast(errorText(e), 'error');
     }
   }
 </script>
