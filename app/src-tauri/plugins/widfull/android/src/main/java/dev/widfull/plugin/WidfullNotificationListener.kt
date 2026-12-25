@@ -80,11 +80,14 @@ class WidfullNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        Diag.init(this)
+        dev.threepino.diag.NativeLog.i("notif-listener", "connected")
         instance = this
         notifyListeners()
     }
 
     override fun onListenerDisconnected() {
+        dev.threepino.diag.NativeLog.i("notif-listener", "disconnected")
         if (instance === this) instance = null
         super.onListenerDisconnected()
         notifyListeners()

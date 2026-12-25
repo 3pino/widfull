@@ -121,6 +121,8 @@ class WidfullAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        Diag.init(this)
+        dev.threepino.diag.NativeLog.i("accessibility", "connected")
         instance = this
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         ConfigStore.addListener(configListener)
@@ -168,10 +170,12 @@ class WidfullAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
+        dev.threepino.diag.NativeLog.w("accessibility", "interrupted")
         removeOverlay()
     }
 
     override fun onDestroy() {
+        dev.threepino.diag.NativeLog.i("accessibility", "destroyed")
         ConfigStore.removeListener(configListener)
         WidfullNotificationListener.removeChangeListener(notifListener)
         runCatching { unregisterReceiver(screenReceiver) }
@@ -227,9 +231,9 @@ class WidfullAccessibilityService : AccessibilityService() {
             height = WindowManager.LayoutParams.MATCH_PARENT,
             touchable = false,
         )
-        if (runCatching { manager.addView(backdrop, backdropParams) }.isSuccess) {
-            overlayViews.add(backdrop)
-        }
+        runCatching { manager.addView(backdrop, backdropParams) }
+            .onSuccess { overlayViews.add(backdrop) }
+            .onFailure { dev.threepino.diag.NativeLog.w("accessibility", "failed to add backdrop overlay", it) }
 
         // 2) Per-item overlay windows positioned on the grid; non-interactive items remain touch-transparent.
         val padH = LockScreenViewBuilder.dp(this, 16)
@@ -262,9 +266,9 @@ class WidfullAccessibilityService : AccessibilityService() {
                 this.x = x
                 this.y = y
             }
-            if (runCatching { manager.addView(view, params) }.isSuccess) {
-                overlayViews.add(view)
-            }
+            runCatching { manager.addView(view, params) }
+                .onSuccess { overlayViews.add(view) }
+                .onFailure { dev.threepino.diag.NativeLog.w("accessibility", "failed to add item overlay kind=${item.kind}", it) }
         }
     }
 

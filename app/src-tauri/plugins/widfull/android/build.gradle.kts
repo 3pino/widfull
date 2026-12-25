@@ -37,6 +37,8 @@ dependencies {
     implementation("androidx.activity:activity:${versions.getProperty("androidx.activity")}")
     // Shizuku（tauri-kit の tauri-plugin-shizuku。状態・shell・設定の「直す」）
     implementation(project(":tauri-plugin-shizuku"))
+    // Diagnostic logs and native crash/section hooks (tauri-kit)
+    implementation(project(":tauri-plugin-diag"))
     implementation(project(":tauri-android"))
     testImplementation("junit:junit:${versions.getProperty("junit")}")
     testImplementation("org.json:json:${versions.getProperty("json")}")

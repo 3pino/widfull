@@ -1,7 +1,7 @@
 package dev.widfull.plugin
 
 import android.content.Context
-import android.util.Log
+import dev.threepino.diag.NativeLog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -82,7 +82,6 @@ fun defaultLockscreenLayout(): SurfaceLayout = SurfaceLayout(
 class BrokenSettingsException(cause: Throwable) : Exception(cause)
 
 object ConfigStore {
-    private const val TAG = "WidfullConfigStore"
     private const val APP_DIR = "3pino-works/widfull"
     private const val FILE_NAME = "widfull-config.json"
     private const val LEGACY_FILE_NAME = "fullwid-config.json"
@@ -115,7 +114,7 @@ object ConfigStore {
     @Synchronized
     internal fun loadOrLast(filesDir: File): WidfullConfig =
         runCatching { read(filesDir) }.getOrElse {
-            Log.w(TAG, "cannot read the settings", it)
+            NativeLog.w("config", "cannot read settings", it)
             lastLoaded ?: WidfullConfig()
         }
 

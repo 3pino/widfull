@@ -709,6 +709,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "diag-log"
+version = "0.1.0"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.12.0#2f7a485ab8e6bcff9932496a6fbf11be6e50cf01"
+dependencies = [
+ "app-paths",
+ "libc",
+ "serde",
+]
+
+[[package]]
 name = "digest"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3855,6 +3865,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-plugin-diag"
+version = "0.1.0"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.12.0#2f7a485ab8e6bcff9932496a6fbf11be6e50cf01"
+dependencies = [
+ "diag-log",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+]
+
+[[package]]
 name = "tauri-plugin-haptics"
 version = "0.1.0"
 source = "git+https://github.com/3pino/tauri-kit?tag=v0.12.0#2f7a485ab8e6bcff9932496a6fbf11be6e50cf01"
@@ -4738,6 +4760,7 @@ dependencies = [
  "tauri-build",
  "tauri-kit",
  "tauri-plugin-apk-updater",
+ "tauri-plugin-diag",
  "tauri-plugin-haptics",
  "tauri-plugin-opener",
  "tauri-plugin-shizuku",
