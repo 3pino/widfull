@@ -8,6 +8,10 @@ publish = false
 
 [workspace]
 
+# シンボル表を消して、配布物を小さくする（panic の本文と場所は残る。関数名は出ない）
+[profile.release]
+strip = true
+
 [lib]
 name = "widfull_app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
