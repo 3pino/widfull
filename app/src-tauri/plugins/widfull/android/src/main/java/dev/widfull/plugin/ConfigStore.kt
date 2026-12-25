@@ -82,7 +82,6 @@ fun defaultLockscreenLayout(): SurfaceLayout = SurfaceLayout(
 class BrokenSettingsException(cause: Throwable) : Exception(cause)
 
 object ConfigStore {
-    private const val TAG = "WidfullConfigStore"
     private const val APP_DIR = "3pino-works/widfull"
     private const val FILE_NAME = "widfull-config.json"
     private const val LEGACY_FILE_NAME = "fullwid-config.json"
@@ -115,8 +114,16 @@ object ConfigStore {
     @Synchronized
     internal fun loadOrLast(filesDir: File): WidfullConfig =
         runCatching { read(filesDir) }.getOrElse {
-            Log.w(TAG, "cannot read the settings", it)
+            Log.w("widfull", "cannot read settings", it)
+            logDiagWarning("config", "cannot read settings", it)
             lastLoaded ?: WidfullConfig()
+        }
+
+    /** Returns the current config (falling back to the last valid one) and whether the file on disk was readable. */
+    @Synchronized
+    internal fun loadWithStatus(filesDir: File): Pair<WidfullConfig, Boolean> =
+        runCatching { read(filesDir) to true }.getOrElse {
+            (lastLoaded ?: WidfullConfig()) to false
         }
 
     @Synchronized

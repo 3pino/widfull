@@ -12,12 +12,10 @@ import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.os.Build
 import android.provider.MediaStore
-import android.util.Log
 import dev.threepino.shizuku.ShizukuShell
 import java.util.concurrent.Executors
 
 object ActionExecutor {
-    private const val TAG = "widfull-action"
     private val worker = Executors.newSingleThreadExecutor()
 
     @Volatile
@@ -200,7 +198,7 @@ object ActionExecutor {
             torchOn = next
             ShizukuShell.Result(0, if (next) "torch on" else "torch off")
         } catch (t: Throwable) {
-            Log.w(TAG, "torch failed", t)
+            logDiagWarning("action", "torch failed", t)
             ShizukuShell.Result(1, t.message ?: "torch failed")
         }
     }

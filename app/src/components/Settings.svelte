@@ -5,17 +5,52 @@
   import Section from '@3pino/ui-kit-web/Section.svelte';
   import SettingRow from '@3pino/ui-kit-web/SettingRow.svelte';
   import UpdateSettings from '@3pino/app-kit-web/updater/UpdateSettings.svelte';
+  import DiagnosticsPage from '@3pino/app-kit-web/diag/DiagnosticsPage.svelte';
+  import DiagnosticsRow from '@3pino/app-kit-web/diag/DiagnosticsRow.svelte';
   import type { Updater } from '@3pino/app-kit-web/updater';
+  import { watchSubSlide } from '@3pino/ui-kit-web/slide.svelte';
+  import { isAndroid } from '../lib/native';
   import { store } from '../lib/store.svelte';
   import type { OverlayMode } from '../lib/types';
   import { errorText, ui } from '../lib/ui.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
 
   let { updater }: { updater: Updater } = $props();
+  let diagOpen = $state(false);
 
   onMount(() => {
     void updater.loadVersion();
   });
+
+  $effect(() => {
+    if (!diagOpen) return;
+    return ui.pushLayer(() => (diagOpen = false));
+  });
+  watchSubSlide(() => diagOpen, (open) => (open ? 1 : 0));
+
+  function diagContext(): [string, string][] {
+    const cfg = store.config;
+    const items = cfg.lockscreen.items;
+    const entries: [string, string][] = [
+      ['プラットフォーム', isAndroid ? 'android' : 'desktop'],
+      ['カスタムロック画面', cfg.enabled ? '有効' : '停止'],
+      ['表示方式', cfg.overlayMode],
+      ['配置項目数', String(items.length)],
+      ['対象アプリ数', String(items.filter((it) => it.kind === 'app').length)],
+      ['ウィジェット数', String(items.filter((it) => it.kind === 'app_widget').length)],
+      ['アクション数', String(items.filter((it) => it.kind === 'action').length)],
+    ];
+    const st = store.status;
+    if (st) {
+      entries.push(
+        ['ユーザー補助', String(st.accessibilityEnabled)],
+        ['ロック画面動作中', String(st.lockscreenActive)],
+        ['Shizuku', st.shizukuState],
+        ['Pinohub', st.pinohubInstalled ? 'あり' : 'なし'],
+      );
+    }
+    return entries;
+  }
 
   async function setMode(mode: OverlayMode) {
     try {
@@ -27,6 +62,9 @@
   }
 </script>
 
+{#if diagOpen}
+  <DiagnosticsPage onback={() => (diagOpen = false)} context={diagContext} notify={(text, kind, action) => ui.toast(text, kind, action)} />
+{:else}
 <Page title="設定" header={false}>
   <Section title="ロック画面の動作方式">
     <SettingRow
@@ -48,7 +86,9 @@
     </SettingRow>
   </Section>
 
-  <Section title="このアプリ">
+  <Section title="アプリについて">
     <UpdateSettings {updater} appName="Widfull" notify={(text) => ui.toast(text)} />
+    <DiagnosticsRow onclick={() => (diagOpen = true)} />
   </Section>
 </Page>
+{/if}

@@ -33,13 +33,15 @@ class RunActionArgs {
     var shellCommand: String = ""
 }
 
-private const val TAG = "WidfullPlugin"
-
 @TauriPlugin
 class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
     private val worker = Executors.newSingleThreadExecutor()
     private var pendingWidgetInvoke: Invoke? = null
     private var pendingWidgetId: Int = -1
+
+    init {
+        Diag.init(activity)
+    }
 
     @Command
     fun status(invoke: Invoke) {
@@ -65,7 +67,8 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
             res.put("json", it)
             invoke.resolve(res)
         }.onFailure {
-            Log.w(TAG, "cannot read the settings", it)
+            Log.w("WidfullPlugin", "cannot read settings", it)
+            logDiagWarning("plugin", "cannot read settings", it)
             // The screen offers to start over only for a broken file.
             invoke.reject("設定を読み込めません", if (it is BrokenSettingsException) "broken_settings" else null)
         }
@@ -79,7 +82,8 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
         }.onSuccess {
             invoke.resolve()
         }.onFailure {
-            Log.w(TAG, "cannot save the settings", it)
+            Log.w("WidfullPlugin", "cannot save settings", it)
+            logDiagWarning("plugin", "cannot save settings", it)
             invoke.reject("設定を保存できません")
         }
     }
