@@ -12,7 +12,6 @@ import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.os.Build
 import android.provider.MediaStore
-import dev.threepino.diag.NativeLog
 import dev.threepino.shizuku.ShizukuShell
 import java.util.concurrent.Executors
 
@@ -199,7 +198,7 @@ object ActionExecutor {
             torchOn = next
             ShizukuShell.Result(0, if (next) "torch on" else "torch off")
         } catch (t: Throwable) {
-            NativeLog.w("action", "torch failed", t)
+            logDiagWarning("action", "torch failed", t)
             ShizukuShell.Result(1, t.message ?: "torch failed")
         }
     }

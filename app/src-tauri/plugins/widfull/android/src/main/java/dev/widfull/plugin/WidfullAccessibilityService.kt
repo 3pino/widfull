@@ -233,7 +233,7 @@ class WidfullAccessibilityService : AccessibilityService() {
         )
         runCatching { manager.addView(backdrop, backdropParams) }
             .onSuccess { overlayViews.add(backdrop) }
-            .onFailure { dev.threepino.diag.NativeLog.w("accessibility", "failed to add backdrop overlay", it) }
+            .onFailure { logDiagWarning("accessibility", "failed to add backdrop overlay", it) }
 
         // 2) Per-item overlay windows positioned on the grid; non-interactive items remain touch-transparent.
         val padH = LockScreenViewBuilder.dp(this, 16)
@@ -268,7 +268,7 @@ class WidfullAccessibilityService : AccessibilityService() {
             }
             runCatching { manager.addView(view, params) }
                 .onSuccess { overlayViews.add(view) }
-                .onFailure { dev.threepino.diag.NativeLog.w("accessibility", "failed to add item overlay kind=${item.kind}", it) }
+                .onFailure { logDiagWarning("accessibility", "failed to add item overlay kind=${item.kind}", it) }
         }
     }
 

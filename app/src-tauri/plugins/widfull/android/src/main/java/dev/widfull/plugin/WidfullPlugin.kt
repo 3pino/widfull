@@ -4,6 +4,7 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
@@ -13,7 +14,6 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
-import dev.threepino.diag.NativeLog
 import dev.threepino.shizuku.ShizukuShell
 import java.util.concurrent.Executors
 
@@ -67,7 +67,8 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
             res.put("json", it)
             invoke.resolve(res)
         }.onFailure {
-            NativeLog.w("plugin", "cannot read settings", it)
+            Log.w("WidfullPlugin", "cannot read settings", it)
+            logDiagWarning("plugin", "cannot read settings", it)
             // The screen offers to start over only for a broken file.
             invoke.reject("設定を読み込めません", if (it is BrokenSettingsException) "broken_settings" else null)
         }
@@ -81,7 +82,8 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
         }.onSuccess {
             invoke.resolve()
         }.onFailure {
-            NativeLog.w("plugin", "cannot save settings", it)
+            Log.w("WidfullPlugin", "cannot save settings", it)
+            logDiagWarning("plugin", "cannot save settings", it)
             invoke.reject("設定を保存できません")
         }
     }

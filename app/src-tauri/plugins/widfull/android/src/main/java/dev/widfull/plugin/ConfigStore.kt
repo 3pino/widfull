@@ -1,7 +1,7 @@
 package dev.widfull.plugin
 
 import android.content.Context
-import dev.threepino.diag.NativeLog
+import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -114,8 +114,16 @@ object ConfigStore {
     @Synchronized
     internal fun loadOrLast(filesDir: File): WidfullConfig =
         runCatching { read(filesDir) }.getOrElse {
-            NativeLog.w("config", "cannot read settings", it)
+            Log.w("widfull", "cannot read settings", it)
+            logDiagWarning("config", "cannot read settings", it)
             lastLoaded ?: WidfullConfig()
+        }
+
+    /** Returns the current config (falling back to the last valid one) and whether the file on disk was readable. */
+    @Synchronized
+    internal fun loadWithStatus(filesDir: File): Pair<WidfullConfig, Boolean> =
+        runCatching { read(filesDir) to true }.getOrElse {
+            (lastLoaded ?: WidfullConfig()) to false
         }
 
     @Synchronized
