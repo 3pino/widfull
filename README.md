@@ -1,8 +1,8 @@
 # Widfull
 
-最終更新: v0.0.1-beta.8
+最終更新: v0.0.1
 
-Android のロック画面をカスタマイズするアプリ（[3pino Works](https://github.com/3pino/works)）。ベータ版です。
+Android のロック画面をカスタマイズするアプリ（[3pino Works](https://github.com/3pino/works)）。
 
 ## 主な機能
 
@@ -15,7 +15,7 @@ Android のロック画面をカスタマイズするアプリ（[3pino Works](h
 
 ## 入手
 
-[GitHub Releases](https://github.com/3pino/widfull/releases) の APK を入れます。[Pinohub](https://github.com/3pino/pinohub) では、「ベータ版」をオンにすると一覧に出ます。
+[最新のリリース](https://github.com/3pino/widfull/releases/latest)の APK を入れます。[Pinohub](https://github.com/3pino/pinohub) の一覧からも入れられます。
 
 ## 前提・権限
 
