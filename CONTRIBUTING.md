@@ -9,6 +9,7 @@ Widfull の開発・ビルド・リリースの手順です。利用の概要は
 - `app/`: Tauri + Svelte の設定・レイアウトエディタ画面（[@3pino/design-system](https://github.com/3pino/design-system)・[ui-kit-web](https://github.com/3pino/ui-kit-web)・[app-kit-web](https://github.com/3pino/app-kit-web) を利用）
 - `app/src-tauri/plugins/widfull/`: Android ネイティブ実装（Kotlin）。ロック画面の表示・`AppWidgetHost`・通知取得・アクション実行
 - Shizuku・アプリの更新などは [tauri-kit](https://github.com/3pino/tauri-kit) のプラグインを使う
+- 更新の後にタブと設定のサブ画面を戻す（`tauri-plugin-update-restart`）。戻す内容は `app/src/App.svelte` の `updateRestart` に渡す。ユーザー補助と通知の読み取りは、更新の後に OS が再接続する
 - 共通のルール・リリース手順は [3pino/works](https://github.com/3pino/works) に従います。
 
 ## テスト・検査

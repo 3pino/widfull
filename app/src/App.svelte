@@ -6,6 +6,7 @@
   import Terminal from '@lucide/svelte/icons/terminal';
   import NavBar, { type NavBarItem } from '@3pino/ui-kit-web/NavBar.svelte';
   import { watchTabSlide } from '@3pino/ui-kit-web/slide.svelte';
+  import { updateRestart } from '@3pino/app-kit-web/core/updateRestart';
   import { startAppShell } from '@3pino/app-kit-web/shell';
   import ConfirmDialog from '@3pino/app-kit-web/shell/ConfirmDialog.svelte';
   import Toasts from '@3pino/app-kit-web/shell/Toasts.svelte';
@@ -17,6 +18,14 @@
   import { store } from './lib/store.svelte';
   import { errorText, ui, type Tab } from './lib/ui.svelte';
   import { updater } from './lib/updater.svelte';
+
+  // Brought back after an update: the tab and the settings sub-page
+  updateRestart.tabs(ui);
+  updateRestart.screen(
+    'settingsSub',
+    () => ui.settingsSub,
+    (sub) => (ui.settingsSub = sub),
+  );
 
   onMount(() => {
     void store.loadAll().catch((e) => ui.toast(errorText(e), 'error'));

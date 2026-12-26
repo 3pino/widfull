@@ -16,17 +16,16 @@
   import Page from '@3pino/ui-kit-web/Page.svelte';
 
   let { updater }: { updater: Updater } = $props();
-  let diagOpen = $state(false);
 
   onMount(() => {
     void updater.loadVersion();
   });
 
   $effect(() => {
-    if (!diagOpen) return;
-    return ui.pushLayer(() => (diagOpen = false));
+    if (!ui.settingsSub) return;
+    return ui.pushLayer(() => (ui.settingsSub = null));
   });
-  watchSubSlide(() => diagOpen, (open) => (open ? 1 : 0));
+  watchSubSlide(() => ui.settingsSub, (sub) => (sub ? 1 : 0));
 
   function diagContext(): [string, string][] {
     const cfg = store.config;
@@ -62,8 +61,8 @@
   }
 </script>
 
-{#if diagOpen}
-  <DiagnosticsPage onback={() => (diagOpen = false)} context={diagContext} notify={(text, kind, action) => ui.toast(text, kind, action)} />
+{#if ui.settingsSub === 'diag'}
+  <DiagnosticsPage onback={() => (ui.settingsSub = null)} context={diagContext} notify={(text, kind, action) => ui.toast(text, kind, action)} />
 {:else}
 <Page title="設定" header={false}>
   <Section title="ロック画面の動作方式">
@@ -88,7 +87,7 @@
 
   <Section title="アプリについて">
     <UpdateSettings {updater} appName="Widfull" notify={(text) => ui.toast(text)} />
-    <DiagnosticsRow onclick={() => (diagOpen = true)} />
+    <DiagnosticsRow onclick={() => (ui.settingsSub = 'diag')} />
   </Section>
 </Page>
 {/if}

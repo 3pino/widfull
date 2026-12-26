@@ -709,6 +709,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "dev-ipc"
+version = "0.1.0"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.14.0#0232ba881d0d9c14b2092b75ef9d2b473111a2b2"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "tokio",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "diag-log"
 version = "0.1.0"
 source = "git+https://github.com/3pino/tauri-kit?tag=v0.14.0#0232ba881d0d9c14b2092b75ef9d2b473111a2b2"
@@ -3945,6 +3957,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-plugin-update-restart"
+version = "0.1.0"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.14.0#0232ba881d0d9c14b2092b75ef9d2b473111a2b2"
+dependencies = [
+ "app-paths",
+ "dev-ipc",
+ "diag-log",
+ "jni 0.21.1",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+ "tauri-plugin-updater",
+ "tempfile",
+ "tokio",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "tauri-plugin-updater"
 version = "2.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4220,7 +4251,19 @@ dependencies = [
  "mio",
  "pin-project-lite",
  "socket2",
+ "tokio-macros",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "tokio-macros"
+version = "2.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -4766,6 +4809,7 @@ dependencies = [
  "tauri-plugin-haptics",
  "tauri-plugin-opener",
  "tauri-plugin-shizuku",
+ "tauri-plugin-update-restart",
  "tauri-plugin-widfull",
 ]
 

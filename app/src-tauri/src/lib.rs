@@ -16,6 +16,8 @@ pub fn run() {
 
     #[cfg(target_os = "android")]
     let builder = builder
+        // Saves before an update replaces the app and restores the screen at the next start (after single-instance)
+        .plugin(tauri_plugin_update_restart::init("widfull"))
         .plugin(tauri_plugin_widfull::init())
         .plugin(tauri_plugin_apk_updater::init())
         .plugin(tauri_plugin_haptics::init())
