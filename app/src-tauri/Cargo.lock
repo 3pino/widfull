@@ -4797,7 +4797,7 @@ dependencies = [
 
 [[package]]
 name = "widfull-app"
-version = "0.0.1-beta.11"
+version = "0.0.1-beta.12"
 dependencies = [
  "serde",
  "serde_json",
