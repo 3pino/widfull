@@ -1,7 +1,7 @@
 {
   "name": "widfull-app",
   "private": true,
-  "version": "0.0.1-beta.12",
+  "version": "0.0.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
