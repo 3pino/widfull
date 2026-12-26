@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import Button from '@3pino/ui-kit-web/Button.svelte';
+  import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import Modal from '@3pino/ui-kit-web/Modal.svelte';
   import TextInput from '@3pino/ui-kit-web/TextInput.svelte';
   import Toggle from '@3pino/ui-kit-web/Toggle.svelte';
@@ -169,7 +170,7 @@
       <TextInput id="app-search" bind:value={appQuery} placeholder="アプリ名やパッケージ名で検索" />
       <div class="scroll app-list">
         {#if loadingApps}
-          <p class="small muted">アプリ一覧を読み込み中…</p>
+          <Loader center label="アプリ一覧を読み込み中" />
         {:else if filteredApps.length === 0}
           <p class="small muted">見つかりません</p>
         {:else}
