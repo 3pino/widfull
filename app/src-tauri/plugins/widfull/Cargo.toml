@@ -10,7 +10,7 @@ links = "tauri-plugin-widfull"
 [dependencies]
 tauri = { version = "2", features = [] }
 # 保存場所と旧データの移行
-app-paths = { git = "https://github.com/3pino/tauri-kit", tag = "v0.14.0" }
+app-paths = { git = "https://github.com/3pino/tauri-kit", tag = "v0.15.0" }
 
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }
