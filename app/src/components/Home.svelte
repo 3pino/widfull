@@ -7,6 +7,7 @@
   import SettingChecks from '@3pino/app-kit-web/android/SettingChecks.svelte';
   import type { SettingId } from '@3pino/app-kit-web/android';
   import Button from '@3pino/ui-kit-web/Button.svelte';
+  import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import Section from '@3pino/ui-kit-web/Section.svelte';
   import SettingRow from '@3pino/ui-kit-web/SettingRow.svelte';
   import StatusLine from '@3pino/ui-kit-web/StatusLine.svelte';
@@ -49,7 +50,7 @@
 
 <Page title="ホーム" header={false}>
   {#if !status}
-    <StatusLine busy>読み込み中</StatusLine>
+    <Loader center />
   {:else}
     <Section title="ロック画面">
       <SettingRow
