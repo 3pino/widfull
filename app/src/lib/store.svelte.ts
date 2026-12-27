@@ -77,6 +77,8 @@ class Store {
       return true;
     } catch (e) {
       if ((e as { code?: string }).code !== 'broken_settings') throw e;
+      // What was loaded is on the screen: saved over the broken file, which is kept beside it
+      if (this.loaded) return true;
       return ui.confirm({
         title: '設定が壊れています',
         body: '保存すると初期の配置になります。',
