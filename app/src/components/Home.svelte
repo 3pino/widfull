@@ -26,7 +26,11 @@
   // ナビの印・通知から開いたときは、権限の行を開く
   let checks = $state<ReturnType<typeof SettingChecks>>();
   $effect(() => {
-    if (ui.permissionsRequested && checks) untrack(() => void checks?.show());
+    if (!ui.permissionsRequested || !checks) return;
+    untrack(() => {
+      ui.permissionsRequested = false;
+      void checks?.show();
+    });
   });
 
   async function toggleEnabled(enabled: boolean) {
