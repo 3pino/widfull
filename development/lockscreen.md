@@ -80,6 +80,12 @@ Android では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシス�
 
 常駐サービスはアプリより先に動くことがあるため、読み書きのたびに `local/migration-state.json` を読んで場所を決めます。壊れた設定ファイルは、次に保存するときに `settings.jsonc.broken-<時刻>` として残します。
 
+### 共有ストレージのコピー
+
+全ファイルへのアクセスの許可があるときは、`/storage/emulated/0/.3pino-works/widfull/settings.jsonc` にコピーを置きます（Android 11 以降。tauri-kit の `tauri-plugin-shared-settings`）。アプリが使うのは内部領域のファイルで、両方を項目ごとにそろえます。比べ方は tauri-kit の README にあります。取り込む項目と値の確認は `ConfigStore.sharedSpec` で、設定の項目を足すときはここにも足します。
+
+そろえるのは、画面が設定を読むとき（起動・画面に戻ったとき・保存の前）、保存した後、画面がオフになったときです。
+
 ## 権限と Shizuku
 
 - Shizuku（`moe.shizuku.privileged.api`。Shizuku+ は `af.shizuku.plus.api`）は、tauri-kit の `tauri-plugin-shizuku` を通して使う（必須）。`ShizukuShell` で `settings` コマンドやシステム操作を shell 権限で実行する

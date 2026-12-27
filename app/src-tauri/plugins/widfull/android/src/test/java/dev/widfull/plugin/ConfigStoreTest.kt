@@ -95,6 +95,32 @@ class ConfigStoreTest {
     }
 
     @Test
+    fun replacingABrokenFileForgetsWhatTheSharedCopyAgreedOn() {
+        record()
+        put("3pino-works/widfull/settings.jsonc", dim(20))
+        put("3pino-works/widfull/local/shared-state.json", "{\"items\":{}}")
+        val agreed = File(filesDir, "3pino-works/widfull/local/shared-state.json")
+        ConfigStore.write(filesDir, WidfullConfig(backgroundDim = 30))
+        assertTrue(agreed.exists())
+        newSettings.writeText("{")
+        ConfigStore.write(filesDir, WidfullConfig())
+        assertFalse(agreed.exists())
+    }
+
+    @Test
+    fun takesBackFromTheSharedCopyOnlyWhatReadsAsWritten() {
+        val valid = ConfigStore.sharedSpec.items.associate { it.path to it.valid }
+        val layout = valid.getValue("lockscreen")
+        assertTrue(layout(mapOf("items" to listOf(mapOf("id" to "a")))))
+        assertTrue(layout(mapOf("items" to emptyList<Any>())))
+        assertFalse(layout(mapOf("columns" to 4)))
+        assertFalse(layout(mapOf("items" to listOf("clock"))))
+        assertTrue(valid.getValue("overlayMode")("activity"))
+        assertFalse(valid.getValue("overlayMode")("window"))
+        assertFalse(valid.getValue("backgroundDim")(java.math.BigDecimal(200)))
+    }
+
+    @Test
     fun aFileThatCannotBeReadIsNotTreatedAsMissing() {
         record()
         newSettings.mkdirs()

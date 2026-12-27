@@ -36,6 +36,8 @@ class RunActionArgs {
 @TauriPlugin
 class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
     private val worker = Executors.newSingleThreadExecutor()
+    /** Reads and writes of the settings, in the order asked (the shared copy is on slower storage) */
+    private val settingsWorker = Executors.newSingleThreadExecutor()
     private var pendingWidgetInvoke: Invoke? = null
     private var pendingWidgetId: Int = -1
 
@@ -58,33 +60,44 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve(res)
     }
 
+    /** `{ json, sharedUnreadable }`: the settings, after taking in what changed in the shared copy */
     @Command
     fun getConfig(invoke: Invoke) {
-        runCatching {
-            ConfigStore.loadRawJson(activity.applicationContext)
-        }.onSuccess {
-            val res = JSObject()
-            res.put("json", it)
-            invoke.resolve(res)
-        }.onFailure {
-            Log.w("WidfullPlugin", "cannot read settings", it)
-            logDiagWarning("plugin", "cannot read settings", it)
-            // The screen offers to start over only for a broken file.
-            invoke.reject("設定を読み込めません", if (it is BrokenSettingsException) "broken_settings" else null)
+        settingsWorker.execute {
+            val ctx = activity.applicationContext
+            val shared = ConfigStore.sync(ctx)
+            runCatching {
+                ConfigStore.loadRawJson(ctx)
+            }.onSuccess {
+                val res = JSObject()
+                res.put("json", it)
+                res.put("sharedUnreadable", shared.unreadable)
+                invoke.resolve(res)
+            }.onFailure {
+                Log.w("WidfullPlugin", "cannot read settings", it)
+                logDiagWarning("plugin", "cannot read settings", it)
+                // The screen offers to start over only for a broken file.
+                invoke.reject("設定を読み込めません", if (it is BrokenSettingsException) "broken_settings" else null)
+            }
         }
     }
 
+    /** `{ json }`: the settings as they are after the save */
     @Command
     fun setConfig(invoke: Invoke) {
         val args = invoke.parseArgs(SetConfigArgs::class.java)
-        runCatching {
-            ConfigStore.saveRawJson(activity.applicationContext, args.json)
-        }.onSuccess {
-            invoke.resolve()
-        }.onFailure {
-            Log.w("WidfullPlugin", "cannot save settings", it)
-            logDiagWarning("plugin", "cannot save settings", it)
-            invoke.reject("設定を保存できません")
+        settingsWorker.execute {
+            runCatching {
+                ConfigStore.toJson(ConfigStore.saveRawJson(activity.applicationContext, args.json)).toString()
+            }.onSuccess {
+                val res = JSObject()
+                res.put("json", it)
+                invoke.resolve(res)
+            }.onFailure {
+                Log.w("WidfullPlugin", "cannot save settings", it)
+                logDiagWarning("plugin", "cannot save settings", it)
+                invoke.reject("設定を保存できません")
+            }
         }
     }
 

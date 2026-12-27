@@ -33,13 +33,20 @@
         void store.refreshStatus().catch(() => {});
       }
     };
+    // 画面に戻ったら、外で変わった設定（共有ストレージのコピー）を取り込む。壊れた設定は、保存するときに扱う
+    const syncConfig = () => {
+      if (document.visibilityState === 'visible') void store.refreshConfig().catch(() => {});
+    };
+
     const timer = setInterval(syncStatus, 1500);
     document.addEventListener('visibilitychange', syncStatus);
+    document.addEventListener('visibilitychange', syncConfig);
     window.addEventListener('focus', syncStatus);
 
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', syncStatus);
+      document.removeEventListener('visibilitychange', syncConfig);
       window.removeEventListener('focus', syncStatus);
     };
   });
