@@ -1,6 +1,6 @@
 # Widfull
 
-最終更新: v0.0.3-beta.1
+最終更新: v0.0.3-beta.2
 
 Android のロック画面をカスタマイズするアプリ（[3pino Works](https://github.com/3pino/works)）。
 
