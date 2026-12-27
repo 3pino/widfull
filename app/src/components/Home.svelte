@@ -4,8 +4,8 @@
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import Eye from '@lucide/svelte/icons/eye';
   import Lock from '@lucide/svelte/icons/lock';
+  import { untrack } from 'svelte';
   import SettingChecks from '@3pino/app-kit-web/android/SettingChecks.svelte';
-  import type { SettingId } from '@3pino/app-kit-web/android';
   import Button from '@3pino/ui-kit-web/Button.svelte';
   import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import Section from '@3pino/ui-kit-web/Section.svelte';
@@ -14,6 +14,7 @@
   import Toggle from '@3pino/ui-kit-web/Toggle.svelte';
   import { openUrl } from '@tauri-apps/plugin-opener';
   import { isAndroid, native } from '../lib/native';
+  import { permissionState } from '../lib/permissionState.svelte';
   import { store } from '../lib/store.svelte';
   import { SHIZUKU_SOURCES, SHIZUKU_TEXT } from '../lib/types';
   import { errorText, ui } from '../lib/ui.svelte';
@@ -21,18 +22,16 @@
 
   const status = $derived(store.status);
 
-  // 必要な Android の設定。足りないものは「修正」で、Shizuku を通して付ける（設定画面へは案内しない）
-  const PERMISSIONS: { id: SettingId; name: string; minSdk?: number }[] = [
-    { id: 'accessibility:dev.widfull.plugin.WidfullAccessibilityService', name: 'ユーザー補助サービス' },
-    { id: 'overlay', name: '他のアプリの上に重ねて表示' },
-    { id: 'notification_listener:dev.widfull.plugin.WidfullNotificationListener', name: '通知へのアクセス' },
-    { id: 'battery', name: '電池の最適化から除外' },
-    { id: 'permission:android.permission.CAMERA', name: 'カメラ' },
-    // 設定ファイルのコピー（.3pino-works/widfull/）。Android 11 以降
-    { id: 'all_files', name: 'すべてのファイルへのアクセス', minSdk: 30 },
-  ];
-  const permissions = $derived(PERMISSIONS.filter((p) => (status?.sdkInt ?? 0) >= (p.minSdk ?? 0)));
   let allFiles: boolean | undefined;
+  // ナビの印・通知から開いたときは、権限の行を開く
+  let checks = $state<ReturnType<typeof SettingChecks>>();
+  $effect(() => {
+    if (!ui.permissionsRequested || !checks) return;
+    untrack(() => {
+      ui.permissionsRequested = false;
+      void checks?.show();
+    });
+  });
 
   async function toggleEnabled(enabled: boolean) {
     try {
@@ -83,10 +82,13 @@
     <Section title="設定">
       {#if isAndroid}
         <SettingChecks
-          items={permissions}
+          bind:this={checks}
+          items={permissionState.needed}
+          reveal
           notify={(text, kind) => ui.toast(text, kind)}
           onchange={(result) => {
             void store.refreshStatus();
+            permissionState.refresh();
             // 全ファイルへのアクセスが付いたら、設定ファイルのコピーを取り込む
             const ok = result.items.find((item) => item.id === 'all_files')?.ok;
             if (ok && allFiles === false) void store.refreshConfig().catch(() => {});

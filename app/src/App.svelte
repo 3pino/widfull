@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import House from '@lucide/svelte/icons/house';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import Settings from '@lucide/svelte/icons/settings';
@@ -15,6 +15,8 @@
   import LockEditor from './components/LockEditor.svelte';
   import SettingsPage from './components/Settings.svelte';
   import ShizukuPage from './components/ShizukuPage.svelte';
+  import { isAndroid } from './lib/native';
+  import { permissionState } from './lib/permissionState.svelte';
   import { store } from './lib/store.svelte';
   import { errorText, ui, type Tab } from './lib/ui.svelte';
   import { updater } from './lib/updater.svelte';
@@ -51,6 +53,19 @@
     };
   });
 
+  // 権限の不足は、ナビの印と Pinohub の通知で伝える。読み込む前の既定の設定の一覧を渡さないように、読めてから始める
+  const ready = $derived(store.loaded && store.status !== null);
+  $effect(() => {
+    if (!isAndroid || !ready) return;
+    return untrack(() => permissionState.start(() => ui.showPermissions()));
+  });
+  // 必要な設定が変わったら確認し直す
+  const neededKey = $derived(permissionState.needed.map((p) => p.id).join());
+  $effect(() => {
+    void neededKey;
+    untrack(() => permissionState.refresh());
+  });
+
   // Viewport, zoom, context menu, update watch, external links, developer tools (Ctrl+Shift+I / F12),
   // back (Alt+Left and Android's back), and back cancelling a confirmation.
   startAppShell({
@@ -68,8 +83,9 @@
     confirmLayer: { request: () => ui.shell.confirmReq, pushLayer: (close) => ui.pushLayer(close) },
   });
 
+  const lacking = $derived(permissionState.missing.length > 0 ? '権限' : null);
   const items = $derived<NavBarItem[]>([
-    { id: 'home', label: 'Home', icon: House },
+    { id: 'home', label: 'Home', icon: House, alert: lacking },
     { id: 'lockscreen', label: 'Lockscreen', icon: LayoutGrid },
     { id: 'shizuku', label: 'Shizuku', icon: Terminal },
     { id: 'settings', label: 'Settings', icon: Settings, alert: showUpdateBadge(updater.state) ? UPDATE_BADGE_LABEL : null },
@@ -102,7 +118,7 @@
     label="ナビゲーション"
     {items}
     selected={ui.tab}
-    onselect={(id) => ui.selectTab(id as Tab)}
+    onselect={(id) => (id === 'home' && lacking ? ui.showPermissions() : ui.selectTab(id as Tab))}
   />
 </div>
 <Toasts toasts={ui.shell.toasts} dismiss={(id) => ui.shell.dismiss(id)} />
