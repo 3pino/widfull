@@ -66,10 +66,10 @@ export const native = {
     return invoke<WidfullStatus>('plugin:widfull|status');
   },
 
-  async getConfig(): Promise<WidfullConfig> {
-    if (!isAndroid) return readDesktopConfig();
-    const res = await invoke<{ json: string }>('plugin:widfull|get_config');
-    return normalizeConfig(JSON.parse(res.json) as Partial<WidfullConfig>);
+  async getConfig(): Promise<{ config: WidfullConfig; sharedUnreadable: boolean }> {
+    if (!isAndroid) return { config: readDesktopConfig(), sharedUnreadable: false };
+    const res = await invoke<{ json: string; sharedUnreadable?: boolean }>('plugin:widfull|get_config');
+    return { config: normalizeConfig(JSON.parse(res.json) as Partial<WidfullConfig>), sharedUnreadable: res.sharedUnreadable ?? false };
   },
 
   async setConfig(config: WidfullConfig): Promise<WidfullConfig> {
@@ -78,8 +78,8 @@ export const native = {
       writeDesktopConfig(normalized);
       return normalized;
     }
-    await invoke('plugin:widfull|set_config', { json: JSON.stringify(normalized) });
-    return normalized;
+    const res = await invoke<{ json: string }>('plugin:widfull|set_config', { json: JSON.stringify(normalized) });
+    return normalizeConfig(JSON.parse(res.json) as Partial<WidfullConfig>);
   },
 
   async installedApps(): Promise<InstalledApp[]> {

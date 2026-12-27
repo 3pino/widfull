@@ -14,11 +14,13 @@ class Store {
   loading = $state(false);
   saving = $state(false);
   loaded = $state(false);
+  /** The copy of the settings in the shared storage could not be read the last time (said once) */
+  private sharedUnreadable = false;
 
   async loadAll() {
     this.loading = true;
     try {
-      const [status, config] = await Promise.all([native.status(), native.getConfig()]);
+      const [status, config] = await Promise.all([native.status(), this.readConfig()]);
       this.status = status;
       this.config = config;
       this.loaded = true;
@@ -31,6 +33,22 @@ class Store {
     this.status = await native.status();
   }
 
+  /** Takes in what changed outside the screen (the copy in the shared storage). */
+  async refreshConfig() {
+    if (this.saving) return;
+    const config = await this.readConfig();
+    if (this.saving) return;
+    this.config = config;
+    this.loaded = true;
+  }
+
+  private async readConfig(): Promise<WidfullConfig> {
+    const { config, sharedUnreadable } = await native.getConfig();
+    if (sharedUnreadable && !this.sharedUnreadable) ui.toast('設定ファイルを読み込めません', 'error');
+    this.sharedUnreadable = sharedUnreadable;
+    return config;
+  }
+
   async loadApps() {
     if (this.apps.length > 0) return this.apps;
     this.apps = await native.installedApps();
@@ -41,8 +59,9 @@ class Store {
   async saveConfig(change: (config: WidfullConfig) => WidfullConfig): Promise<boolean> {
     this.saving = true;
     try {
-      // The screen still shows the defaults after a failed load: read again before saving over it.
-      if (!this.loaded && !(await this.reload())) return false;
+      // Read again before saving: the settings may have changed outside the screen (the copy in the shared
+      // storage), and after a failed load the screen still shows the defaults.
+      if (!(await this.reload())) return false;
       this.config = await native.setConfig(change(this.config));
       this.loaded = true;
       return true;
@@ -53,11 +72,13 @@ class Store {
 
   private async reload(): Promise<boolean> {
     try {
-      this.config = await native.getConfig();
+      this.config = await this.readConfig();
       this.loaded = true;
       return true;
     } catch (e) {
       if ((e as { code?: string }).code !== 'broken_settings') throw e;
+      // What was loaded is on the screen: saved over the broken file, which is kept beside it
+      if (this.loaded) return true;
       return ui.confirm({
         title: '設定が壊れています',
         body: '保存すると初期の配置になります。',

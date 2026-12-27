@@ -2,6 +2,11 @@ package dev.widfull.plugin
 
 import android.content.Context
 import android.util.Log
+import dev.threepino.sharedsettings.Item
+import dev.threepino.sharedsettings.Report
+import dev.threepino.sharedsettings.SharedSettings
+import dev.threepino.sharedsettings.Spec
+import dev.threepino.sharedsettings.Status
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -75,8 +80,11 @@ fun defaultLockscreenLayout(): SurfaceLayout = SurfaceLayout(
  * The services can run before the app does, so the side is read from `migration-state.json` on every
  * access and never remembered.
  *
- * The migration runs before the webview exists, and only [saveRawJson] (a webview command) writes,
- * so nothing here writes while the files are being copied.
+ * The migration runs before the webview exists, so no save from the screen arrives while the files
+ * are being copied, and [sync] leaves the old side alone.
+ *
+ * A copy is kept in the shared storage (`.3pino-works/widfull/settings.jsonc`, tauri-kit's
+ * shared-settings) when the app has all-files access.
  */
 /** The settings file was read but cannot be parsed. */
 class BrokenSettingsException(cause: Throwable) : Exception(cause)
@@ -87,6 +95,8 @@ object ConfigStore {
     private const val LEGACY_FILE_NAME = "fullwid-config.json"
     private const val MIGRATION_ID = "settings"
     private const val MIGRATION_SCHEMA_VERSION = 1
+    /** tauri-kit's record of what the file and its copy last agreed on, beside the file */
+    private const val SHARED_RECORD = "local/shared-state.json"
     private val listeners = CopyOnWriteArraySet<(WidfullConfig) -> Unit>()
     private var lastLoaded: WidfullConfig? = null
 
@@ -104,8 +114,52 @@ object ConfigStore {
     fun saveRawJson(ctx: Context, json: String): WidfullConfig {
         val parsed = parse(json)
         write(ctx.filesDir, parsed)
-        listeners.forEach { runCatching { it(parsed) } }
-        return parsed
+        val saved = if (syncCopy(ctx.filesDir).imported.isEmpty()) parsed else loadOrLast(ctx.filesDir)
+        listeners.forEach { runCatching { it(saved) } }
+        return saved
+    }
+
+    /**
+     * Brings the settings file and its copy in the shared storage together (without all-files access,
+     * nothing happens). The listeners get what was taken from the copy.
+     */
+    fun sync(ctx: Context): Report {
+        val report = syncCopy(ctx.filesDir)
+        if (report.imported.isNotEmpty()) {
+            val cfg = loadOrLast(ctx.filesDir)
+            listeners.forEach { runCatching { it(cfg) } }
+        }
+        return report
+    }
+
+    @Synchronized
+    private fun syncCopy(filesDir: File): Report =
+        runCatching {
+            // Before the migration, the old files are still to be copied into the new one
+            if (!usesNewFolder(filesDir)) Report(Status.UNAVAILABLE) else SharedSettings.sync("widfull", newFile(filesDir), sharedSpec)
+        }.getOrElse { Report(Status.FAILED, error = it.message) }.also {
+            if (it.status == Status.FAILED) Log.w("widfull", "cannot keep the settings copy: ${it.error}")
+        }
+
+    /** What of the file is in the shared copy, and what can be taken back from it */
+    internal val sharedSpec: Spec by lazy {
+        Spec(
+            items = listOf(
+                Item("enabled"),
+                Item("overlayMode", valid = { it == "accessibility" || it == "activity" }),
+                Item("backgroundDim", valid = { it is Number && it.toInt() in 0..100 }),
+                Item("showStatusBar"),
+                Item("dismissOnAction"),
+                Item("dismissOnVolumeKey"),
+                Item("dismissOnPowerCycle"),
+                Item("udfpsCutout"),
+                // A layout without its items would be read as the default one, and saved as that
+                Item("lockscreen", valid = { layout -> ((layout as? Map<*, *>)?.get("items") as? List<*>)?.all { it is Map<*, *> } == true }),
+            ),
+            defaults = toJson(WidfullConfig()).toString(),
+            // Always empty
+            exclude = setOf("shade", "launcher"),
+        )
     }
 
     /** For the settings screen: throws when the file cannot be read, so the screen can say so. */
@@ -150,6 +204,9 @@ object ConfigStore {
         if (text != null && runCatching { parse(text) }.isFailure) {
             val kept = File(target.parentFile, "${target.name}.broken-${System.currentTimeMillis()}")
             Files.move(target.toPath(), kept.toPath())
+            // The defaults that replace it are not a change to write over the shared copy: without the record,
+            // what was not changed takes the copy's value
+            File(target.parentFile, SHARED_RECORD).delete()
         }
         replaceFile(target, toJson(cfg).toString())
         lastLoaded = cfg

@@ -23,6 +23,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.ContextCompat
+import java.util.concurrent.Executors
 
 class WidfullAccessibilityService : AccessibilityService() {
     companion object {
@@ -58,6 +59,8 @@ class WidfullAccessibilityService : AccessibilityService() {
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    /** Takes in what changed in the shared copy of the settings while the app's screen is not open */
+    private val settingsWorker = Executors.newSingleThreadExecutor()
     private val overlayViews = mutableListOf<View>()
     private var wm: WindowManager? = null
 
@@ -92,6 +95,9 @@ class WidfullAccessibilityService : AccessibilityService() {
                     quickOffDuringWake = lastScreenOnAtMs > 0L && (now - lastScreenOnAtMs) in 150L..QUICK_CYCLE_MS
                     lastScreenOffAtMs = now
                     suppressedForWake = false
+                    // Before the lock screen is shown again. The config listener applies what changed
+                    val app = applicationContext
+                    settingsWorker.execute { ConfigStore.sync(app) }
                 }
                 Intent.ACTION_SCREEN_ON -> {
                     lastScreenOnAtMs = now
@@ -182,6 +188,7 @@ class WidfullAccessibilityService : AccessibilityService() {
         removeOverlay()
         WidgetHostBridge.stopListening(this)
         if (instance === this) instance = null
+        settingsWorker.shutdown()
         super.onDestroy()
     }
 
