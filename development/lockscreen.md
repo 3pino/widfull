@@ -1,6 +1,6 @@
 # ロック画面の仕組み
 
-最終更新: v0.0.1-beta.8
+最終更新: v0.0.3-beta.1
 
 実装は `app/src-tauri/plugins/widfull/android/`（Kotlin）、設定画面は `app/src/` にあります。
 
