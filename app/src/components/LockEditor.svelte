@@ -137,7 +137,11 @@
             {:else}
               <strong>{item.label}</strong>
               <span class="lock-tile-badge">
-                {item.unlockRequired ? '要解除' : '解除なし'}
+                {#if item.kind === 'app_widget' && !item.appWidgetId}
+                  未選択
+                {:else}
+                  {item.unlockRequired ? '要解除' : '解除なし'}
+                {/if}
               </span>
             {/if}
           </button>

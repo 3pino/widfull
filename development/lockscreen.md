@@ -86,6 +86,17 @@ Android では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシス�
 
 そろえるのは、画面が設定を読むとき（起動・画面に戻ったとき・保存の前）、保存した後、画面がオフになったときです。
 
+### デバイスごとの値
+
+Pinohub の「アプリの設定」は、このコピーを利用者のデバイスの間でそろえます。このデバイスだけの値は、コピーに入れません。
+
+| 値 | 扱い |
+| --- | --- |
+| `udfpsCutout` | 設定ファイルに持ち、コピーから除く（`sharedSpec` の `exclude`） |
+| ウィジェットの番号（`appWidgetId`） | 設定ファイルに持たず、`local/widgets.json` にアイテムの id ごとに持つ |
+
+`local/widgets.json` が無いときは、設定ファイルにある番号を一度だけ取り込みます。番号はコピーを取り込む前に読むため、他のデバイスの番号は使いません。アイテムの id と `widgetProvider` が合うウィジェットがこのデバイスに無いアイテムは「未選択」で、編集画面で選びます。
+
 ## 権限と Shizuku
 
 - Shizuku（`moe.shizuku.privileged.api`。Shizuku+ は `af.shizuku.plus.api`）は、tauri-kit の `tauri-plugin-shizuku` を通して使う（必須）。`ShizukuShell` で `settings` コマンドやシステム操作を shell 権限で実行する

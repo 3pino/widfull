@@ -84,7 +84,9 @@ fun defaultLockscreenLayout(): SurfaceLayout = SurfaceLayout(
  * are being copied, and [sync] leaves the old side alone.
  *
  * A copy is kept in the shared storage (`.3pino-works/widfull/settings.jsonc`, tauri-kit's
- * shared-settings) when the app has all-files access.
+ * shared-settings) when the app has all-files access. Pinohub can keep that copy the same on the
+ * user's devices, so this device's own values are not in it: the camera cutout is left out of the
+ * copy, and the widgets' numbers are kept in `local/widgets.json` instead of the settings file.
  */
 /** The settings file was read but cannot be parsed. */
 class BrokenSettingsException(cause: Throwable) : Exception(cause)
@@ -97,6 +99,10 @@ object ConfigStore {
     private const val MIGRATION_SCHEMA_VERSION = 1
     /** tauri-kit's record of what the file and its copy last agreed on, beside the file */
     private const val SHARED_RECORD = "local/shared-state.json"
+    /** This device's widget of each `app_widget` item */
+    private const val WIDGETS = "local/widgets.json"
+
+    private data class Widget(val id: Int, val provider: String)
     private val listeners = CopyOnWriteArraySet<(WidfullConfig) -> Unit>()
     private var lastLoaded: WidfullConfig? = null
 
@@ -136,7 +142,13 @@ object ConfigStore {
     private fun syncCopy(filesDir: File): Report =
         runCatching {
             // Before the migration, the old files are still to be copied into the new one
-            if (!usesNewFolder(filesDir)) Report(Status.UNAVAILABLE) else SharedSettings.sync("widfull", newFile(filesDir), sharedSpec)
+            if (!usesNewFolder(filesDir)) {
+                Report(Status.UNAVAILABLE)
+            } else {
+                // This device's widgets are noted before the copy, which may be another device's, is taken in
+                widgets(filesDir)
+                SharedSettings.sync("widfull", newFile(filesDir), sharedSpec)
+            }
         }.getOrElse { Report(Status.FAILED, error = it.message) }.also {
             if (it.status == Status.FAILED) Log.w("widfull", "cannot keep the settings copy: ${it.error}")
         }
@@ -152,13 +164,12 @@ object ConfigStore {
                 Item("dismissOnAction"),
                 Item("dismissOnVolumeKey"),
                 Item("dismissOnPowerCycle"),
-                Item("udfpsCutout"),
                 // A layout without its items would be read as the default one, and saved as that
                 Item("lockscreen", valid = { layout -> ((layout as? Map<*, *>)?.get("items") as? List<*>)?.all { it is Map<*, *> } == true }),
             ),
             defaults = toJson(WidfullConfig()).toString(),
-            // Always empty
-            exclude = setOf("shade", "launcher"),
+            // shade and launcher are always empty; the cutout is where this device's sensor is
+            exclude = setOf("shade", "launcher", "udfpsCutout"),
         )
     }
 
@@ -182,23 +193,76 @@ object ConfigStore {
 
     @Synchronized
     internal fun read(filesDir: File): WidfullConfig {
-        val text = if (usesNewFolder(filesDir)) {
+        val new = usesNewFolder(filesDir)
+        val text = if (new) {
             readIfPresent(newFile(filesDir))
         } else {
             readIfPresent(File(filesDir, FILE_NAME)) ?: readIfPresent(File(filesDir, LEGACY_FILE_NAME))
         }
-        val parsed = if (text == null) {
+        var parsed = if (text == null) {
             WidfullConfig()
         } else {
             runCatching { parse(text) }.getOrElse { throw BrokenSettingsException(it) }
         }
+        if (new) parsed = parsed.withWidgets(widgets(filesDir).orEmpty())
         lastLoaded = parsed
         return parsed
     }
 
+    /** The widget of that number was removed from this device. */
+    @Synchronized
+    fun forgetWidget(filesDir: File, appWidgetId: Int) {
+        if (!usesNewFolder(filesDir)) return
+        val widgets = widgets(filesDir) ?: return
+        saveWidgets(filesDir, widgets.filterValues { it.id != appWidgetId })
+    }
+
+    /**
+     * This device's widgets by item id. Their numbers mean nothing on another device. The first time,
+     * those which the settings file has are taken; null while that file cannot be read.
+     */
+    private fun widgets(filesDir: File): Map<String, Widget>? {
+        readIfPresent(File(filesDir, "$APP_DIR/$WIDGETS"))?.let { return parseWidgets(it) }
+        val text = readIfPresent(newFile(filesDir))
+        val items = if (text == null) emptyList() else runCatching { parse(text).lockscreen.items }.getOrNull()
+        return items?.let { widgetsOf(it) }?.also { saveWidgets(filesDir, it) }
+    }
+
+    private fun widgetsOf(items: List<LockItem>): Map<String, Widget> =
+        items.filter { it.kind == "app_widget" && it.appWidgetId > 0 }
+            .associate { it.id to Widget(it.appWidgetId, it.widgetProvider) }
+
+    private fun parseWidgets(text: String): Map<String, Widget> = runCatching {
+        val items = JSONObject(text).getJSONObject("items")
+        items.keys().asSequence().associateWith { id ->
+            val widget = items.getJSONObject(id)
+            Widget(widget.getInt("appWidgetId"), widget.optString("provider"))
+        }
+    }.getOrDefault(emptyMap())
+
+    private fun saveWidgets(filesDir: File, widgets: Map<String, Widget>) {
+        val items = JSONObject()
+        widgets.forEach { (id, w) -> items.put(id, JSONObject().put("appWidgetId", w.id).put("provider", w.provider)) }
+        replaceFile(File(filesDir, "$APP_DIR/$WIDGETS"), JSONObject().put("items", items).toString())
+    }
+
+    /** An item is bound only to a widget of the app it names: another device may have changed which that is. */
+    private fun WidfullConfig.withWidgets(widgets: Map<String, Widget>) = copy(
+        lockscreen = lockscreen.copy(
+            items = lockscreen.items.map { item ->
+                if (item.kind != "app_widget") {
+                    item
+                } else {
+                    item.copy(appWidgetId = widgets[item.id]?.takeIf { it.provider == item.widgetProvider }?.id ?: -1)
+                }
+            },
+        ),
+    )
+
     @Synchronized
     internal fun write(filesDir: File, cfg: WidfullConfig) {
-        val target = if (usesNewFolder(filesDir)) newFile(filesDir) else File(filesDir, FILE_NAME)
+        val new = usesNewFolder(filesDir)
+        val target = if (new) newFile(filesDir) else File(filesDir, FILE_NAME)
         val text = readIfPresent(target)
         // A broken file is kept beside the new one instead of being overwritten.
         if (text != null && runCatching { parse(text) }.isFailure) {
@@ -208,7 +272,13 @@ object ConfigStore {
             // what was not changed takes the copy's value
             File(target.parentFile, SHARED_RECORD).delete()
         }
-        replaceFile(target, toJson(cfg).toString())
+        var stored = cfg
+        if (new) {
+            // Noted before the file which has no numbers replaces one which may have them
+            saveWidgets(filesDir, widgets(filesDir).orEmpty() + widgetsOf(cfg.lockscreen.items))
+            stored = cfg.copy(lockscreen = cfg.lockscreen.copy(items = cfg.lockscreen.items.map { it.copy(appWidgetId = -1) }))
+        }
+        replaceFile(target, toJson(stored).toString())
         lastLoaded = cfg
     }
 

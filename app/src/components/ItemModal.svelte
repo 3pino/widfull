@@ -213,7 +213,7 @@
       <span class="small muted">Android ウィジェット</span>
       <div class="row row-wrap">
         <Button variant="primary" onclick={bindWidget}>ウィジェットを選択</Button>
-        <span class="small muted">{widgetProvider || (appWidgetId ? `ID: ${appWidgetId}` : '未選択')}</span>
+        <span class="small muted">{appWidgetId ? widgetProvider || `ID: ${appWidgetId}` : '未選択'}</span>
       </div>
     </div>
   {/if}
