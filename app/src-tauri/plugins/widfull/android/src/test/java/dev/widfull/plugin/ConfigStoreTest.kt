@@ -120,6 +120,76 @@ class ConfigStoreTest {
         assertFalse(valid.getValue("backgroundDim")(java.math.BigDecimal(200)))
     }
 
+    private fun widget(id: String, provider: String, appWidgetId: Int) = LockItem(
+        id, "app_widget", provider, 0, 0, 2, 2, unlockRequired = false,
+        appWidgetId = appWidgetId, widgetProvider = provider,
+    )
+
+    private fun config(vararg items: LockItem) = WidfullConfig(lockscreen = SurfaceLayout(4, 8, items.toList()))
+
+    private fun bound() = ConfigStore.read(filesDir).lockscreen.items.associate { it.id to it.appWidgetId }
+
+    @Test
+    fun widgetNumbersAreKeptOutOfTheSettingsFile() {
+        record()
+        ConfigStore.write(filesDir, config(widget("w1", "天気", 7)))
+        assertFalse(newSettings.readText().contains("appWidgetId"))
+        assertEquals(mapOf("w1" to 7), bound())
+
+        // a save which moves the item keeps its widget
+        ConfigStore.write(filesDir, config(widget("w1", "天気", 7).copy(col = 2)))
+        assertEquals(mapOf("w1" to 7), bound())
+    }
+
+    @Test
+    fun theNumbersAnEarlierVersionWroteAreTakenOnce() {
+        record()
+        put("3pino-works/widfull/settings.jsonc", ConfigStore.toJson(config(widget("w1", "天気", 7))).toString())
+        assertEquals(mapOf("w1" to 7), bound())
+
+        // another device's settings arrive, with its numbers and an item of its own
+        put(
+            "3pino-works/widfull/settings.jsonc",
+            ConfigStore.toJson(config(widget("w1", "天気", 12), widget("w2", "時計", 7))).toString(),
+        )
+        assertEquals(mapOf("w1" to 7, "w2" to -1), bound())
+    }
+
+    @Test
+    fun settingsWhichArriveBeforeTheFirstReadBringNoNumbers() {
+        record()
+        // nothing here yet: that is noted before anything is taken in
+        assertEquals(WidfullConfig(), ConfigStore.read(filesDir))
+        put("3pino-works/widfull/settings.jsonc", ConfigStore.toJson(config(widget("w1", "天気", 12))).toString())
+        assertEquals(mapOf("w1" to -1), bound())
+    }
+
+    @Test
+    fun anItemWhichNamesAnotherAppHereIsNotBound() {
+        record()
+        ConfigStore.write(filesDir, config(widget("w1", "天気", 7)))
+        put("3pino-works/widfull/settings.jsonc", ConfigStore.toJson(config(widget("w1", "時計", -1))).toString())
+        assertEquals(mapOf("w1" to -1), bound())
+        // saving it unbound keeps the widget for when the item names it again
+        ConfigStore.write(filesDir, ConfigStore.read(filesDir))
+        put("3pino-works/widfull/settings.jsonc", ConfigStore.toJson(config(widget("w1", "天気", -1))).toString())
+        assertEquals(mapOf("w1" to 7), bound())
+    }
+
+    @Test
+    fun aRemovedWidgetIsForgotten() {
+        record()
+        ConfigStore.write(filesDir, config(widget("w1", "天気", 7), widget("w2", "時計", 8)))
+        ConfigStore.forgetWidget(filesDir, 7)
+        assertEquals(mapOf("w1" to -1, "w2" to 8), bound())
+    }
+
+    @Test
+    fun thisDevicesValuesAreNotInTheSharedCopy() {
+        assertTrue("udfpsCutout" in ConfigStore.sharedSpec.exclude)
+        assertFalse(ConfigStore.sharedSpec.items.any { it.path == "udfpsCutout" })
+    }
+
     @Test
     fun aFileThatCannotBeReadIsNotTreatedAsMissing() {
         record()

@@ -202,8 +202,13 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun removeAppWidget(invoke: Invoke) {
         val args = invoke.parseArgs(RemoveWidgetArgs::class.java)
-        WidgetHostBridge.deleteId(activity.applicationContext, args.appWidgetId)
-        invoke.resolve()
+        val ctx = activity.applicationContext
+        WidgetHostBridge.deleteId(ctx, args.appWidgetId)
+        settingsWorker.execute {
+            runCatching { ConfigStore.forgetWidget(ctx.filesDir, args.appWidgetId) }
+                .onFailure { logDiagWarning("plugin", "cannot forget a widget", it) }
+            invoke.resolve()
+        }
     }
 
     @Command

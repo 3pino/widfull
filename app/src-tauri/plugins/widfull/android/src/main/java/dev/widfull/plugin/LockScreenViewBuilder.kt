@@ -243,7 +243,11 @@ object LockScreenViewBuilder {
                     ellipsize = TextUtils.TruncateAt.END
                 }
                 val badge = TextView(ctx).apply {
-                    text = if (item.unlockRequired) "解除して起動" else "ロック画面で実行"
+                    text = when {
+                        item.kind == "app_widget" && item.appWidgetId <= 0 -> "ウィジェット未選択"
+                        item.unlockRequired -> "解除して起動"
+                        else -> "ロック画面で実行"
+                    }
                     setTextColor(ACCENT_COLOR)
                     textSize = 10f
                     gravity = Gravity.CENTER
