@@ -1,6 +1,6 @@
 # Widfull
 
-最終更新: v0.0.3-beta.2
+最終更新: v0.0.4
 
 Android のロック画面をカスタマイズするアプリ（[3pino Works](https://github.com/3pino/works)）。
 
@@ -28,6 +28,8 @@ Android のロック画面をカスタマイズするアプリ（[3pino Works](h
 ## 設定ファイル
 
 すべてのファイルへのアクセスを許可すると、内部ストレージの `.3pino-works/widfull/settings.jsonc` にも設定を保存します。ファイルアプリで見る・編集する・コピーすることができます。編集した内容は、Widfull を開いたときと、画面がオフになったときに反映されます。
+
+Pinohub v0.3.20 以降の [Pinohub Sync](https://github.com/3pino/pinohub#pinohub-sync%E3%83%99%E3%83%BC%E3%82%BF) の「アプリの設定」で、他のデバイスと設定をそろえられます（サーバーは pino-works-server v0.3.20 以降）。ウィジェットの選択と指紋センサーの位置は、デバイスごとです。
 
 ## 使い方
 
