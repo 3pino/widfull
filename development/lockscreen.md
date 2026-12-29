@@ -1,6 +1,6 @@
 # ロック画面の仕組み
 
-最終更新: v0.0.3-beta.1
+最終更新: v0.0.4
 
 実装は `app/src-tauri/plugins/widfull/android/`（Kotlin）、設定画面は `app/src/` にあります。
 
@@ -49,9 +49,9 @@ Android では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシス�
 
 | `actionId` | 内容 | 必要なもの |
 | --- | --- | --- |
-| `flashlight` | ライトの切り替え | — |
-| `ringer` | 通常 / バイブ / サイレントの切り替え | — |
-| `dnd` | 通知オフの切り替え | 通知ポリシーへのアクセス（ホームの権限の一覧には含まれない） |
+| `flashlight` | ライトの切り替え | カメラ |
+| `ringer` | 通常 / バイブ / サイレントの切り替え | サイレントモードへのアクセス |
+| `dnd` | 通知オフの切り替え | サイレントモードへのアクセス |
 | `volume_up` / `volume_down` | メディア音量 | — |
 | `wifi` / `bluetooth` | 切り替え | Shizuku |
 | `screenshot` / `lock_now` | 撮影・画面オフ | ユーザー補助（Android 9 以降） |
