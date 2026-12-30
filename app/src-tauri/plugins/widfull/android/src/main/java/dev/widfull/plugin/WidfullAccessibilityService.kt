@@ -142,12 +142,9 @@ class WidfullAccessibilityService : AccessibilityService() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            registerReceiver(screenReceiver, filter)
-        }
+        // Exported: SystemUI, which sends USER_PRESENT, is not the system's own UID, so a receiver which is not
+        // exported never gets it and the overlay stays after unlocking. Only the system can send these three.
+        ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
         syncLockScreenState()
     }
 

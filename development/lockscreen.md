@@ -18,7 +18,7 @@ Android では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシス�
 ## 表示と非表示
 
 - カスタムロック画面が有効で、ロック中のときに表示する。`SCREEN_ON`、設定の保存、表示中の通知の変化で描き直す
-- `SCREEN_OFF` と `USER_PRESENT`（解除）で消す
+- `SCREEN_OFF` と `USER_PRESENT`（解除）で消す。`USER_PRESENT` は SystemUI が送り、SystemUI はシステムの UID ではないので、受信は `RECEIVER_EXPORTED` で登録する
 - 次の操作で閉じたあとは、次に画面を消すまで表示しない
 
 | 操作 | 設定（既定はすべてオン） |
