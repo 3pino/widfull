@@ -12,6 +12,7 @@ pub fn run() {
         .with_platform(DEFAULT_GLOBAL_NAME, &PlatformInfo::detect())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_diag::init(diag))
+        .plugin(tauri_plugin_theme::init("widfull"))
         .invoke_handler(tauri::generate_handler![tauri_kit::commands::open_devtools]);
 
     #[cfg(target_os = "android")]

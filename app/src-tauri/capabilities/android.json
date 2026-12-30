@@ -9,6 +9,7 @@
     "apk-updater:default",
     "haptics:default",
     "shizuku:default",
-    "update-restart:default"
+    "update-restart:default",
+    "theme:default"
   ]
 }

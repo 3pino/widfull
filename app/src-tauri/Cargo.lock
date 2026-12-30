@@ -3966,6 +3966,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-plugin-theme"
+version = "0.1.0"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.24.1#39aabd3153b45bfb800d997769bebf2b2eb409aa"
+dependencies = [
+ "app-paths",
+ "notify",
+ "open",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+]
+
+[[package]]
 name = "tauri-plugin-update-restart"
 version = "0.1.0"
 source = "git+https://github.com/3pino/tauri-kit?tag=v0.24.1#39aabd3153b45bfb800d997769bebf2b2eb409aa"
@@ -4819,6 +4833,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-shared-settings",
  "tauri-plugin-shizuku",
+ "tauri-plugin-theme",
  "tauri-plugin-update-restart",
  "tauri-plugin-widfull",
 ]
