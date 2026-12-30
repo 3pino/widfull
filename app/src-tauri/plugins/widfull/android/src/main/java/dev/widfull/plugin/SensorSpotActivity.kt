@@ -103,6 +103,8 @@ class SensorSpotActivity : Activity() {
             addView(panel, FrameLayout.LayoutParams(dp(280f).toInt(), WRAP))
         }
         setContentView(root)
+        // Over the whole panel even before the window has the focus (the bars are hidden with it)
+        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
         root.post { placePanel() }
         update()
     }
@@ -124,7 +126,6 @@ class SensorSpotActivity : Activity() {
     /** The bars come back by a swipe from the edge: the whole panel is for the sensor's spot. */
     private fun hideSystemBars() {
         if (Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
             window.insetsController?.let {
                 it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 it.hide(WindowInsets.Type.systemBars())
