@@ -20,6 +20,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -30,6 +31,7 @@ import java.util.concurrent.Executors
 class WidfullAccessibilityService : AccessibilityService() {
     companion object {
         private const val QUICK_CYCLE_MS = 3000L
+        private const val LAID_OUT_MS = 500L
 
         @Volatile
         private var instance: WidfullAccessibilityService? = null
@@ -72,6 +74,9 @@ class WidfullAccessibilityService : AccessibilityService() {
     private var lastScreenOffAtMs = 0L
     private var quickOffDuringWake = false
     private var consumedKeyDownCode: Int? = null
+    /** The last description of the windows in the log: the same one is not written again */
+    private var loggedShown = ""
+    private var logShown: Runnable? = null
 
     private val configListener: (WidfullConfig) -> Unit = {
         mainHandler.post {
@@ -92,6 +97,8 @@ class WidfullAccessibilityService : AccessibilityService() {
             val now = SystemClock.elapsedRealtime()
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
+                    logLockScreen("screen off")
+                    loggedShown = ""
                     removeOverlay()
                     consumedKeyDownCode = null
                     quickOffDuringWake = lastScreenOnAtMs > 0L && (now - lastScreenOnAtMs) in 150L..QUICK_CYCLE_MS
@@ -102,6 +109,7 @@ class WidfullAccessibilityService : AccessibilityService() {
                     settingsWorker.execute { ConfigStore.sync(app) }
                 }
                 Intent.ACTION_SCREEN_ON -> {
+                    logLockScreen("screen on locked=${isLocked()}")
                     lastScreenOnAtMs = now
                     val cfg = ConfigStore.load(this@WidfullAccessibilityService)
                     val rapidCycle = cfg.dismissOnPowerCycle &&
@@ -118,6 +126,7 @@ class WidfullAccessibilityService : AccessibilityService() {
                     }
                 }
                 Intent.ACTION_USER_PRESENT -> {
+                    logLockScreen("unlocked")
                     suppressedForWake = false
                     quickOffDuringWake = false
                     consumedKeyDownCode = null
@@ -219,7 +228,8 @@ class WidfullAccessibilityService : AccessibilityService() {
             removeOverlay()
             return
         }
-        if (cfg.overlayMode == "activity") {
+        if (cfg.usesActivity) {
+            logLockScreen("shown by the activity")
             removeOverlay()
             LockScreenActivity.launchLockScreen(this)
             return
@@ -247,6 +257,13 @@ class WidfullAccessibilityService : AccessibilityService() {
             height = WindowManager.LayoutParams.MATCH_PARENT,
             touchable = false,
         )
+        // Told of a touch which no item took, so that the log says it went below (without where it was)
+        backdropParams.flags = backdropParams.flags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        backdrop.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) logLockScreen("touch went below")
+            false
+        }
+        val windows = mutableListOf<Triple<String, Boolean, View>>()
         runCatching { manager.addView(backdrop, backdropParams) }
             .onSuccess { overlayViews.add(backdrop) }
             .onFailure { logDiagWarning("accessibility", "failed to add backdrop overlay", it) }
@@ -275,12 +292,15 @@ class WidfullAccessibilityService : AccessibilityService() {
                 !(item.kind == "fingerprint" && cfg.udfpsCutout.enabled) &&
                 !touchesSensor
 
-            var view = LockScreenViewBuilder.buildItemView(this, item, itemW, itemH)
             // The fingerprint item is a mark without a background, put there on purpose
-            if (hole != null && item.kind != "fingerprint" && hole.touches(x, y, itemW, itemH)) {
-                view = HoleFrame(this, hole).apply {
-                    addView(view, FrameLayout.LayoutParams(itemW, itemH))
-                }
+            val itemHole = hole?.takeIf { item.kind != "fingerprint" && it.touches(x, y, itemW, itemH) }
+            val view = ItemFrame(this, itemHole) { event ->
+                logLockScreen(LockScreenLog.taken(item.kind, event.rawX, event.rawY, sensor))
+            }.apply {
+                addView(
+                    LockScreenViewBuilder.buildItemView(this@WidfullAccessibilityService, item, itemW, itemH),
+                    FrameLayout.LayoutParams(itemW, itemH),
+                )
             }
             val params = baseOverlayParams(itemW, itemH, touchable).apply {
                 gravity = Gravity.TOP or Gravity.START
@@ -290,10 +310,26 @@ class WidfullAccessibilityService : AccessibilityService() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) fitInsetsTypes = 0
             }
             runCatching { manager.addView(view, params) }
-                .onSuccess { overlayViews.add(view) }
+                .onSuccess {
+                    overlayViews.add(view)
+                    windows.add(Triple(item.kind, touchable, view))
+                }
                 .onFailure { logDiagWarning("accessibility", "failed to add item overlay kind=${item.kind}", it) }
         }
+
+        // Once the windows are laid out: where they really are
+        logShown?.let(mainHandler::removeCallbacks)
+        logShown = Runnable {
+            val placed = windows.map { (kind, touchable, view) -> LockScreenLog.placed(kind, touchable, view) }
+            val line = LockScreenLog.shown(Screen.of(this), sensor, cfg.udfpsCutout.sensor != null, placed)
+            if (line != loggedShown) {
+                loggedShown = line
+                logLockScreen(line)
+            }
+        }.also { mainHandler.postDelayed(it, LAID_OUT_MS) }
     }
+
+    private fun logLockScreen(message: String) = dev.threepino.diag.NativeLog.i("lockscreen", message)
 
     private fun baseOverlayParams(width: Int, height: Int, touchable: Boolean): WindowManager.LayoutParams {
         var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -317,6 +353,7 @@ class WidfullAccessibilityService : AccessibilityService() {
     }
 
     private fun removeOverlay() {
+        logShown?.let(mainHandler::removeCallbacks)
         val manager = wm ?: return
         for (v in overlayViews) {
             runCatching { manager.removeViewImmediate(v) }

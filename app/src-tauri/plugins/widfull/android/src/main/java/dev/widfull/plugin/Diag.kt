@@ -97,6 +97,7 @@ object Diag {
             "widget_item_count=${items.count { it.kind == "app_widget" }}",
             "action_item_count=${items.count { it.kind == "action" }}",
             "udfps_cutout_enabled=${cfg.udfpsCutout.enabled}",
+            "udfps_sensor=${cfg.udfpsCutout.sensor?.let { "${it.x},${it.y},${it.radius}" } ?: "none"}",
         ).joinToString("\n")
     }
 
