@@ -104,12 +104,13 @@
 }
 .udfps-ring {
   position: absolute;
-  z-index: 1;
+  /* Above the tiles (z-index 2): where the sensor is, whatever is placed there */
+  z-index: 3;
   transform: translate(-50%, -50%);
   aspect-ratio: 1;
   border-radius: var(--radius-pill);
   border: 2px dashed var(--accent);
-  background: var(--surface);
+  background: var(--accent-soft);
   pointer-events: none;
 }
 
