@@ -67,7 +67,15 @@ data class WidfullConfig(
     val dismissOnPowerCycle: Boolean = true,
     val udfpsCutout: UdfpsCutout = UdfpsCutout(),
     val lockscreen: SurfaceLayout = defaultLockscreenLayout(),
-)
+) {
+    /**
+     * Whether the lock screen is drawn by [LockScreenActivity]. An activity over the lock screen hides the system's
+     * lock screen behind it, and the system then does not take the fingerprint under the display: with a registered
+     * sensor the overlay is used instead.
+     */
+    val usesActivity: Boolean
+        get() = overlayMode == "activity" && !(udfpsCutout.enabled && udfpsCutout.sensor != null)
+}
 
 fun defaultLockscreenLayout(): SurfaceLayout = SurfaceLayout(
     columns = 4,

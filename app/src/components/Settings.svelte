@@ -65,25 +65,28 @@
   <DiagnosticsPage onback={() => (ui.settingsSub = null)} context={diagContext} notify={(text, kind, action) => ui.toast(text, kind, action)} />
 {:else}
 <Page title="設定" header={false}>
-  <Section title="ロック画面の動作方式">
-    <SettingRow
-      name="表示方式"
-      description="通常は「ユーザー補助オーバーレイ」を推奨。デバイスによって相性が悪い場合は Activity 方式へ切り替えます"
-      icon={Layers}
-    >
-      {#snippet control()}
-        <SegmentedButton
-          label="表示方式"
-          value={store.config.overlayMode}
-          options={[
-            { value: 'accessibility', label: 'オーバーレイ' },
-            { value: 'activity', label: 'Activity' },
-          ]}
-          onchange={setMode}
-        />
-      {/snippet}
-    </SettingRow>
-  </Section>
+  <!-- With a registered fingerprint sensor the overlay is always used: the activity cannot take the fingerprint -->
+  {#if !(store.config.udfpsCutout.enabled && store.config.udfpsCutout.sensor)}
+    <Section title="ロック画面の動作方式">
+      <SettingRow
+        name="表示方式"
+        description="通常は「ユーザー補助オーバーレイ」を推奨。デバイスによって相性が悪い場合は Activity 方式へ切り替えます"
+        icon={Layers}
+      >
+        {#snippet control()}
+          <SegmentedButton
+            label="表示方式"
+            value={store.config.overlayMode}
+            options={[
+              { value: 'accessibility', label: 'オーバーレイ' },
+              { value: 'activity', label: 'Activity' },
+            ]}
+            onchange={setMode}
+          />
+        {/snippet}
+      </SettingRow>
+    </Section>
+  {/if}
 
   <Section title="アプリについて">
     <UpdateSettings {updater} appName="Widfull" notify={(text) => ui.toast(text)} />

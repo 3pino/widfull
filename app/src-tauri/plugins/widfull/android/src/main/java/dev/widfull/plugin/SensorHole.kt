@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Path
 import android.graphics.Region
 import android.os.Build
+import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 
@@ -44,16 +45,22 @@ class BackdropView(context: Context, private val color: Int, private val hole: C
     }
 }
 
-/** An item over the sensor. */
+/** The window of one item: draws it with [hole] left out, and tells where a touch it takes began. */
 @SuppressLint("ViewConstructor")
-class HoleFrame(context: Context, private val hole: Circle) : FrameLayout(context) {
+class ItemFrame(context: Context, private val hole: Circle?, private val onDown: (MotionEvent) -> Unit) :
+    FrameLayout(context) {
     private val location = IntArray(2)
     private val path = Path()
 
     override fun dispatchDraw(canvas: Canvas) {
         canvas.save()
-        clipOut(canvas, hole, location, path)
+        hole?.let { clipOut(canvas, it, location, path) }
         super.dispatchDraw(canvas)
         canvas.restore()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) onDown(event)
+        return super.dispatchTouchEvent(event)
     }
 }
