@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Build
@@ -22,6 +23,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import java.util.concurrent.Executors
 
@@ -130,6 +132,8 @@ class WidfullAccessibilityService : AccessibilityService() {
         Diag.init(this)
         dev.threepino.diag.NativeLog.i("accessibility", "connected")
         instance = this
+        // Back after Offsave's pause, whether or not its message came
+        OffsavePause.resume(this)
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         ConfigStore.addListener(configListener)
         WidfullNotificationListener.addChangeListener(notifListener)
@@ -138,12 +142,9 @@ class WidfullAccessibilityService : AccessibilityService() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            registerReceiver(screenReceiver, filter)
-        }
+        // Exported: SystemUI, which sends USER_PRESENT, is not the system's own UID, so a receiver which is not
+        // exported never gets it and the overlay stays after unlocking. Only the system can send these three.
+        ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
         syncLockScreenState()
     }
 
@@ -173,6 +174,12 @@ class WidfullAccessibilityService : AccessibilityService() {
             return true
         }
         return super.onKeyEvent(event)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The screen turned or changed its size: the windows are placed by pixels
+        if (overlayViews.isNotEmpty() && !suppressedForWake) syncLockScreenState()
     }
 
     override fun onInterrupt() {
@@ -228,11 +235,13 @@ class WidfullAccessibilityService : AccessibilityService() {
         val widthPx = dm.widthPixels
         val heightPx = dm.heightPixels
 
+        // Where the sensor is: items there pass touches. Once it is registered, nothing is drawn over it either
+        val sensor = if (cfg.udfpsCutout.enabled) cfg.udfpsCutout.circle(this) else null
+        val hole = sensor?.takeIf { cfg.udfpsCutout.sensor != null }
+
         // 1) Non-touchable solid/dimmed backdrop so UDFPS and system gestures underneath always receive touches.
-        val backdrop = View(this).apply {
-            val alpha = (cfg.backgroundDim * 255 / 100).coerceIn(0, 255)
-            setBackgroundColor(Color.argb(alpha, 10, 12, 16))
-        }
+        val alpha = (cfg.backgroundDim * 255 / 100).coerceIn(0, 255)
+        val backdrop = BackdropView(this, Color.argb(alpha, 10, 12, 16), hole)
         val backdropParams = baseOverlayParams(
             width = WindowManager.LayoutParams.MATCH_PARENT,
             height = WindowManager.LayoutParams.MATCH_PARENT,
@@ -260,38 +269,30 @@ class WidfullAccessibilityService : AccessibilityService() {
             val x = padH + cellW * item.col + gap / 2
             val y = padTop + cellH * item.row + gap / 2
 
-            val touchesUdfps = cfg.udfpsCutout.enabled &&
-                overlapsUdfps(x, y, itemW, itemH, widthPx, heightPx, cfg.udfpsCutout)
+            val touchesSensor = sensor?.touches(x, y, itemW, itemH) == true
             val touchable = item.kind != "clock" &&
                 item.kind != "notifications" &&
                 !(item.kind == "fingerprint" && cfg.udfpsCutout.enabled) &&
-                !touchesUdfps
+                !touchesSensor
 
-            val view = LockScreenViewBuilder.buildItemView(this, item, itemW, itemH)
+            var view = LockScreenViewBuilder.buildItemView(this, item, itemW, itemH)
+            // The fingerprint item is a mark without a background, put there on purpose
+            if (hole != null && item.kind != "fingerprint" && hole.touches(x, y, itemW, itemH)) {
+                view = HoleFrame(this, hole).apply {
+                    addView(view, FrameLayout.LayoutParams(itemW, itemH))
+                }
+            }
             val params = baseOverlayParams(itemW, itemH, touchable).apply {
                 gravity = Gravity.TOP or Gravity.START
                 this.x = x
                 this.y = y
+                // x and y are the screen's, also with a navigation bar at the side
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) fitInsetsTypes = 0
             }
             runCatching { manager.addView(view, params) }
                 .onSuccess { overlayViews.add(view) }
                 .onFailure { logDiagWarning("accessibility", "failed to add item overlay kind=${item.kind}", it) }
         }
-    }
-
-    private fun overlapsUdfps(
-        x: Int,
-        y: Int,
-        w: Int,
-        h: Int,
-        screenW: Int,
-        screenH: Int,
-        cutout: UdfpsCutout,
-    ): Boolean {
-        val cx = screenW * cutout.xPct / 100
-        val cy = screenH * cutout.yPct / 100
-        val r = LockScreenViewBuilder.dp(this, cutout.radiusDp)
-        return x < cx + r && x + w > cx - r && y < cy + r && y + h > cy - r
     }
 
     private fun baseOverlayParams(width: Int, height: Int, touchable: Boolean): WindowManager.LayoutParams {

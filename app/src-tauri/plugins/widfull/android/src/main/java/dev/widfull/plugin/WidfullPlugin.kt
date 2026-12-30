@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Build
 import android.util.Log
+import android.view.Surface
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
@@ -31,6 +32,14 @@ class RemoveWidgetArgs {
 class RunActionArgs {
     lateinit var actionId: String
     var shellCommand: String = ""
+}
+
+/** The registered spot (all -1 when there is none). */
+@InvokeArg
+class SensorSpotArgs {
+    var x: Double = -1.0
+    var y: Double = -1.0
+    var radius: Double = -1.0
 }
 
 @TauriPlugin
@@ -99,6 +108,61 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
                 invoke.reject("設定を保存できません")
             }
         }
+    }
+
+    private fun spotResult(spot: SensorSpot?) = JSObject().also { res ->
+        if (spot == null) return@also
+        val obj = JSObject()
+        obj.put("x", spot.x)
+        obj.put("y", spot.y)
+        obj.put("radius", spot.radius)
+        res.put("spot", obj)
+    }
+
+    /**
+     * `{ spot? }`, for settings without a registered spot: where an older version's screen put the circle, or else
+     * where the device says its sensor is.
+     */
+    @Command
+    fun sensorSpot(invoke: Invoke) {
+        worker.execute {
+            runCatching {
+                val ctx = activity.applicationContext
+                val cutout = ConfigStore.load(ctx).udfpsCutout
+                if (cutout.moved) {
+                    // It was set on the screen held upright
+                    val screen = Screen.of(ctx)
+                    val metrics = ctx.resources.displayMetrics
+                    if (screen.rotation != Surface.ROTATION_0) {
+                        null
+                    } else {
+                        val circle = SensorSpot.legacyCircle(cutout, metrics.widthPixels, metrics.heightPixels, metrics.density)
+                        SensorSpot.of(circle, screen)
+                    }
+                } else {
+                    SensorLocator.locate(ctx)
+                }
+            }.onSuccess {
+                invoke.resolve(spotResult(it))
+            }.onFailure {
+                logDiagWarning("plugin", "cannot locate the fingerprint sensor", it)
+                invoke.resolve(JSObject())
+            }
+        }
+    }
+
+    /** Opens the screen that registers the spot by a tap. `{ spot? }`: absent when cancelled */
+    @Command
+    fun pickSensorSpot(invoke: Invoke) {
+        val args = invoke.parseArgs(SensorSpotArgs::class.java)
+        val spot = if (args.radius > 0) SensorSpot(args.x, args.y, args.radius) else null
+        startActivityForResult(invoke, SensorSpotActivity.intent(activity, spot), "onSensorSpotPicked")
+    }
+
+    @ActivityCallback
+    fun onSensorSpotPicked(invoke: Invoke, result: ActivityResult) {
+        val spot = if (result.resultCode == Activity.RESULT_OK) SensorSpotActivity.spotOf(result.data) else null
+        invoke.resolve(spotResult(spot))
     }
 
     @Command

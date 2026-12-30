@@ -11,4 +11,6 @@ permissions = [
   "allow-remove-app-widget",
   "allow-test-lockscreen-preview",
   "allow-run-action",
+  "allow-sensor-spot",
+  "allow-pick-sensor-spot",
 ]

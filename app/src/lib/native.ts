@@ -5,6 +5,7 @@ import {
   normalizeConfig,
   type ActionId,
   type InstalledApp,
+  type SensorSpot,
   type WidfullConfig,
   type WidfullStatus,
 } from './types';
@@ -80,6 +81,20 @@ export const native = {
     }
     const res = await invoke<{ json: string }>('plugin:widfull|set_config', { json: JSON.stringify(normalized) });
     return normalizeConfig(JSON.parse(res.json) as Partial<WidfullConfig>);
+  },
+
+  /** Where the sensor is, for settings without it: from an older version's setting or from the device. */
+  async sensorSpot(): Promise<SensorSpot | null> {
+    if (!isAndroid) return null;
+    const res = await invoke<{ spot?: SensorSpot }>('plugin:widfull|sensor_spot');
+    return res.spot ?? null;
+  },
+
+  /** The screen that registers the sensor by a tap. Null when cancelled. */
+  async pickSensorSpot(current?: SensorSpot): Promise<SensorSpot | null> {
+    if (!isAndroid) return null;
+    const res = await invoke<{ spot?: SensorSpot }>('plugin:widfull|pick_sensor_spot', { ...current });
+    return res.spot ?? null;
   },
 
   async installedApps(): Promise<InstalledApp[]> {

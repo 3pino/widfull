@@ -4,6 +4,7 @@ import {
   defaultUnlockRequired,
   normalizeConfig,
   normalizeItem,
+  withSensor,
   type LockItem,
 } from './types';
 
@@ -34,6 +35,16 @@ describe('lockscreen layout normalization', () => {
     expect(norm.col).toBe(0);
     expect(norm.row).toBe(6);
     expect(norm.label).toBe('アプリ（要解除）');
+  });
+
+  it('keeps a registered sensor spot and drops a broken one', () => {
+    const sensor = { x: 0.5, y: 0.8312, radius: 0.0907 };
+    const saved = normalizeConfig(withSensor(createDefaultConfig(), sensor));
+    expect(saved.udfpsCutout.sensor).toEqual(sensor);
+    expect(saved.udfpsCutout.yPct).toBe(83);
+
+    const broken = normalizeConfig(withSensor(createDefaultConfig(), { x: 1.4, y: 0.5, radius: 0.1 }));
+    expect(broken.udfpsCutout.sensor).toBeUndefined();
   });
 
   it('defaults to 100% backdrop dim and auto-dismiss triggers', () => {

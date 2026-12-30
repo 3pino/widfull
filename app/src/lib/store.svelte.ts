@@ -2,6 +2,7 @@ import { native } from './native';
 import { ui } from './ui.svelte';
 import {
   createDefaultConfig,
+  withSensor,
   type InstalledApp,
   type WidfullConfig,
   type WidfullStatus,
@@ -16,6 +17,8 @@ class Store {
   loaded = $state(false);
   /** The copy of the settings in the shared storage could not be read the last time (said once) */
   private sharedUnreadable = false;
+  /** The screen that registers the sensor is open */
+  private picking = false;
 
   async loadAll() {
     this.loading = true;
@@ -27,6 +30,7 @@ class Store {
     } finally {
       this.loading = false;
     }
+    void this.prefillSensor().catch(() => {});
   }
 
   async refreshStatus() {
@@ -40,6 +44,26 @@ class Store {
     if (this.saving) return;
     this.config = config;
     this.loaded = true;
+    void this.prefillSensor().catch(() => {});
+  }
+
+  /** Registers the sensor without asking, when it is not registered yet and can be told. */
+  private async prefillSensor() {
+    if (this.picking || this.config.udfpsCutout.sensor) return;
+    const spot = await native.sensorSpot();
+    if (!spot || this.picking) return;
+    await this.saveConfig((config) => (config.udfpsCutout.sensor ? config : withSensor(config, spot)));
+  }
+
+  /** Registers the sensor by a tap on the screen. False when cancelled. */
+  async pickSensor(): Promise<boolean> {
+    this.picking = true;
+    try {
+      const spot = await native.pickSensorSpot(this.config.udfpsCutout.sensor);
+      return spot !== null && (await this.saveConfig((config) => withSensor(config, spot)));
+    } finally {
+      this.picking = false;
+    }
   }
 
   private async readConfig(): Promise<WidfullConfig> {
