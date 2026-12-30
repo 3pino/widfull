@@ -62,7 +62,7 @@ class SensorSpotActivity : Activity() {
     }
 
     /** The app's design tokens (hue 215), following the system's light and dark. */
-    private class Colors(night: Boolean) {
+    private class Palette(night: Boolean) {
         val bg = if (night) 0xFF081113.toInt() else 0xFFEAF8FB.toInt()
         val surface = if (night) 0xFF101A1D.toInt() else 0xFFE1EEF1.toInt()
         val border = if (night) 0xFF2A3538.toInt() else 0xFFC0CDD1.toInt()
@@ -70,7 +70,7 @@ class SensorSpotActivity : Activity() {
         val accent = if (night) 0xFF07BFDE.toInt() else 0xFF00637B.toInt()
     }
 
-    private lateinit var colors: Colors
+    private lateinit var palette: Palette
     private var spot: SensorSpot? = null
     private lateinit var spotView: SpotView
     private lateinit var panel: LinearLayout
@@ -80,7 +80,7 @@ class SensorSpotActivity : Activity() {
         super.onCreate(savedInstanceState)
         val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
-        colors = Colors(night)
+        palette = Palette(night)
         spot = if (savedInstanceState != null) {
             spotOf(Intent().putExtras(savedInstanceState))
         } else {
@@ -197,18 +197,18 @@ class SensorSpotActivity : Activity() {
 
         val title = TextView(this).apply {
             text = "指紋センサーの場所をタップ"
-            setTextColor(colors.text)
+            setTextColor(palette.text)
             textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(12f).toInt())
         }
-        val smaller = button("−", colors.surface, colors.text) { resize { it - dp(STEP_DP) } }
+        val smaller = button("−", palette.surface, palette.text) { resize { it - dp(STEP_DP) } }
         smaller.contentDescription = "小さく"
-        val larger = button("＋", colors.surface, colors.text) { resize { it + dp(STEP_DP) } }
+        val larger = button("＋", palette.surface, palette.text) { resize { it + dp(STEP_DP) } }
         larger.contentDescription = "大きく"
-        val cancel = button("キャンセル", colors.surface, colors.text) { finish() }
-        saveButton = button("保存", colors.accent, colors.bg) {
+        val cancel = button("キャンセル", palette.surface, palette.text) { finish() }
+        saveButton = button("保存", palette.accent, palette.bg) {
             val result = Intent()
             put(result, spot)
             setResult(RESULT_OK, result)
@@ -231,7 +231,7 @@ class SensorSpotActivity : Activity() {
         background = GradientDrawable().apply {
             cornerRadius = dp(10f)
             setColor(fill)
-            setStroke(dp(1f).toInt(), if (fill == colors.accent) fill else colors.border)
+            setStroke(dp(1f).toInt(), if (fill == palette.accent) fill else palette.border)
         }
         isClickable = true
         isFocusable = true
@@ -245,15 +245,15 @@ class SensorSpotActivity : Activity() {
     @SuppressLint("ViewConstructor")
     private inner class SpotView(context: Context) : View(context) {
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(48, Color.red(colors.accent), Color.green(colors.accent), Color.blue(colors.accent))
+            color = Color.argb(48, Color.red(palette.accent), Color.green(palette.accent), Color.blue(palette.accent))
         }
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = dp(2f)
-            color = colors.accent
+            color = palette.accent
         }
         private val icon = context.getDrawable(R.drawable.widfull_fingerprint)!!.mutate().apply {
-            setTint(colors.accent)
+            setTint(palette.accent)
         }
         private val location = IntArray(2)
         private val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -274,7 +274,7 @@ class SensorSpotActivity : Activity() {
         )
 
         init {
-            setBackgroundColor(colors.bg)
+            setBackgroundColor(palette.bg)
         }
 
         override fun onDraw(canvas: Canvas) {
