@@ -106,6 +106,7 @@
   position: absolute;
   z-index: 1;
   transform: translate(-50%, -50%);
+  aspect-ratio: 1;
   border-radius: var(--radius-pill);
   border: 2px dashed var(--accent);
   background: var(--surface);

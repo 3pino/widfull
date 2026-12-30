@@ -54,11 +54,23 @@ export interface LockItem {
   maxNotifications?: number;
 }
 
+/**
+ * Where this device's fingerprint sensor under the screen is, as fractions of the whole panel in its natural
+ * orientation (`radius`: of the width). Set by a tap on the screen or read from the device.
+ */
+export interface SensorSpot {
+  x: number;
+  y: number;
+  radius: number;
+}
+
 export interface UdfpsCutout {
   enabled: boolean;
+  /** `xPct`・`yPct`・`radiusDp` are what versions up to 0.0.5 saved, used until `sensor` is set */
   xPct: number;
   yPct: number;
   radiusDp: number;
+  sensor?: SensorSpot;
 }
 
 export interface SurfaceLayout {
@@ -307,10 +319,30 @@ export function normalizeConfig(raw: Partial<WidfullConfig> | null | undefined):
       xPct: clampInt(raw.udfpsCutout?.xPct ?? base.udfpsCutout.xPct, 5, 95),
       yPct: clampInt(raw.udfpsCutout?.yPct ?? base.udfpsCutout.yPct, 10, 95),
       radiusDp: clampInt(raw.udfpsCutout?.radiusDp ?? base.udfpsCutout.radiusDp, 20, 80),
+      ...(isSpot(raw.udfpsCutout?.sensor) ? { sensor: raw.udfpsCutout.sensor } : {}),
     },
     lockscreen: { columns, rows, items },
     shade: raw.shade ?? base.shade,
     launcher: raw.launcher ?? base.launcher,
+  };
+}
+
+function isSpot(spot: SensorSpot | undefined): spot is SensorSpot {
+  if (!spot) return false;
+  const inside = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
+  return inside(spot.x) && inside(spot.y) && Number.isFinite(spot.radius) && spot.radius > 0 && spot.radius <= 0.5;
+}
+
+/** `config` with the sensor at `sensor` (the older percentages follow, for an older version). */
+export function withSensor(config: WidfullConfig, sensor: SensorSpot): WidfullConfig {
+  return {
+    ...config,
+    udfpsCutout: {
+      ...config.udfpsCutout,
+      sensor,
+      xPct: Math.round(sensor.x * 100),
+      yPct: Math.round(sensor.y * 100),
+    },
   };
 }
 

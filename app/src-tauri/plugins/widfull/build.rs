@@ -7,6 +7,8 @@ const COMMANDS: &[&str] = &[
     "remove_app_widget",
     "test_lockscreen_preview",
     "run_action",
+    "sensor_spot",
+    "pick_sensor_spot",
 ];
 
 fn main() {

@@ -29,6 +29,18 @@
             android:showWhenLocked="true"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
 
+        <activity
+            android:name="dev.widfull.plugin.SensorSpotActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+
+        <!-- Offsave tells that it has paused Widfull with itself (the provider refuses other apps) -->
+        <provider
+            android:name="dev.widfull.plugin.PauseProvider"
+            android:authorities="${applicationId}.pause"
+            android:exported="true" />
+
         <service
             android:name="dev.widfull.plugin.WidfullAccessibilityService"
             android:exported="true"

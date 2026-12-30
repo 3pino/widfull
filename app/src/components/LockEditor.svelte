@@ -62,6 +62,14 @@
     if (saved) ui.toast('アイテムを削除しました');
   }
 
+  async function pickSensor() {
+    try {
+      if (await store.pickSensor()) ui.toast('指紋センサーの位置を保存しました');
+    } catch (e) {
+      ui.toast(errorText(e), 'error');
+    }
+  }
+
   async function resetDefaults() {
     const ok = await ui.confirm({
       title: '既定のレイアウトに戻しますか？',
@@ -70,9 +78,11 @@
       danger: true,
     });
     if (!ok) return;
+    // The sensor's position is the device's, not part of the layout
     const saved = await updateConfig((config) => ({
       ...createDefaultConfig(),
       enabled: config.enabled,
+      udfpsCutout: config.udfpsCutout,
     }));
     if (saved) ui.toast('既定のレイアウトに戻しました');
   }
@@ -148,12 +158,12 @@
         {/each}
 
         {#if store.config.udfpsCutout.enabled}
+          {@const { sensor, xPct, yPct, radiusDp } = store.config.udfpsCutout}
           <div
             class="udfps-ring"
-            style:left="{store.config.udfpsCutout.xPct}%"
-            style:top="{store.config.udfpsCutout.yPct}%"
-            style:width="{store.config.udfpsCutout.radiusDp * 1.4}px"
-            style:height="{store.config.udfpsCutout.radiusDp * 1.4}px"
+            style:left="{sensor ? sensor.x * 100 : xPct}%"
+            style:top="{sensor ? sensor.y * 100 : yPct}%"
+            style:width={sensor ? `${sensor.radius * 200}%` : `${radiusDp * 1.4}px`}
           ></div>
         {/if}
       </div>
@@ -219,13 +229,10 @@
       {/snippet}
     </SettingRow>
 
-    <SettingRow
-      name="画面内指紋センサー (UDFPS) の透過"
-      description="指紋アイコン領域をオーバーレイで覆わずタッチを通します"
-    >
+    <SettingRow name="画面内指紋センサー">
       {#snippet control()}
         <Toggle
-          label="UDFPS の透過"
+          label="画面内指紋センサー"
           checked={store.config.udfpsCutout.enabled}
           onchange={(enabled) =>
             void updateConfig((config) => ({
@@ -237,20 +244,9 @@
     </SettingRow>
 
     {#if store.config.udfpsCutout.enabled}
-      <SettingRow name="指紋センサーの縦位置">
+      <SettingRow name="指紋センサーの位置">
         {#snippet control()}
-          <Slider
-            label="指紋センサーの縦位置"
-            min={50}
-            max={95}
-            value={store.config.udfpsCutout.yPct}
-            format={(v) => `${v}%`}
-            onchange={(yPct) =>
-              void updateConfig((config) => ({
-                ...config,
-                udfpsCutout: { ...config.udfpsCutout, yPct },
-              }))}
-          />
+          <Button onclick={() => void pickSensor()}>{store.config.udfpsCutout.sensor ? '調整' : '登録'}</Button>
         {/snippet}
       </SettingRow>
     {/if}

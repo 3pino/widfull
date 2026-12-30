@@ -16,12 +16,20 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.CopyOnWriteArraySet
 
+/**
+ * The area of the fingerprint sensor under the screen that Widfull keeps clear. [sensor] is where it was registered
+ * (or read from the device); [xPct], [yPct] and [radiusDp] are what versions up to 0.0.5 saved, used until then.
+ */
 data class UdfpsCutout(
     val enabled: Boolean = true,
     val xPct: Int = 50,
     val yPct: Int = 80,
     val radiusDp: Int = 42,
-)
+    val sensor: SensorSpot? = null,
+) {
+    /** Whether an older version's screen moved the circle from its default. */
+    val moved get() = xPct != 50 || yPct != 80 || radiusDp != 42
+}
 
 data class LockItem(
     val id: String,
@@ -337,6 +345,7 @@ object ConfigStore {
                 xPct = cutoutObj.optInt("xPct", 50).coerceIn(5, 95),
                 yPct = cutoutObj.optInt("yPct", 80).coerceIn(10, 95),
                 radiusDp = cutoutObj.optInt("radiusDp", 42).coerceIn(20, 80),
+                sensor = cutoutObj.optJSONObject("sensor")?.let(::parseSensor),
             )
         } else {
             UdfpsCutout()
@@ -358,6 +367,14 @@ object ConfigStore {
             udfpsCutout = cutout,
             lockscreen = lockLayout,
         )
+    }
+
+    /** null when a number is missing or not on the screen: the older values are used then. */
+    private fun parseSensor(obj: JSONObject): SensorSpot? {
+        val x = obj.optDouble("x", -1.0)
+        val y = obj.optDouble("y", -1.0)
+        val radius = obj.optDouble("radius", -1.0)
+        return if (x in 0.0..1.0 && y in 0.0..1.0 && radius > 0.0 && radius <= 0.5) SensorSpot(x, y, radius) else null
     }
 
     private fun parseSurface(obj: JSONObject): SurfaceLayout {
@@ -407,14 +424,15 @@ object ConfigStore {
         root.put("dismissOnAction", cfg.dismissOnAction)
         root.put("dismissOnVolumeKey", cfg.dismissOnVolumeKey)
         root.put("dismissOnPowerCycle", cfg.dismissOnPowerCycle)
-        root.put(
-            "udfpsCutout",
-            JSONObject()
-                .put("enabled", cfg.udfpsCutout.enabled)
-                .put("xPct", cfg.udfpsCutout.xPct)
-                .put("yPct", cfg.udfpsCutout.yPct)
-                .put("radiusDp", cfg.udfpsCutout.radiusDp),
-        )
+        val cutout = JSONObject()
+            .put("enabled", cfg.udfpsCutout.enabled)
+            .put("xPct", cfg.udfpsCutout.xPct)
+            .put("yPct", cfg.udfpsCutout.yPct)
+            .put("radiusDp", cfg.udfpsCutout.radiusDp)
+        cfg.udfpsCutout.sensor?.let {
+            cutout.put("sensor", JSONObject().put("x", it.x).put("y", it.y).put("radius", it.radius))
+        }
+        root.put("udfpsCutout", cutout)
         root.put("lockscreen", surfaceToJson(cfg.lockscreen))
         root.put("shade", surfaceToJson(SurfaceLayout(4, 6, emptyList())))
         root.put("launcher", surfaceToJson(SurfaceLayout(4, 6, emptyList())))
