@@ -1,6 +1,6 @@
 [package]
 name = "widfull-app"
-version = "0.0.5"
+version = "0.0.6-beta.1"
 description = "widfull"
 edition = "2021"
 license = "MIT"
