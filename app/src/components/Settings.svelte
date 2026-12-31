@@ -7,6 +7,9 @@
   import UpdateSettings from '@3pino/app-kit-web/updater/UpdateSettings.svelte';
   import DiagnosticsPage from '@3pino/app-kit-web/diag/DiagnosticsPage.svelte';
   import DiagnosticsRow from '@3pino/app-kit-web/diag/DiagnosticsRow.svelte';
+  import ThemePage from '@3pino/app-kit-web/theme/ThemePage.svelte';
+  import ThemeRow from '@3pino/app-kit-web/theme/ThemeRow.svelte';
+  import { theme } from '../lib/theme';
   import type { Updater } from '@3pino/app-kit-web/updater';
   import { watchSubSlide } from '@3pino/ui-kit-web/slide.svelte';
   import { isAndroid } from '../lib/native';
@@ -63,6 +66,8 @@
 
 {#if ui.settingsSub === 'diag'}
   <DiagnosticsPage onback={() => (ui.settingsSub = null)} context={diagContext} notify={(text, kind, action) => ui.toast(text, kind, action)} />
+{:else if ui.settingsSub === 'theme'}
+  <ThemePage {theme} onback={() => (ui.settingsSub = null)} />
 {:else}
 <Page title="設定" header={false}>
   <!-- With a registered fingerprint sensor the overlay is always used: the activity cannot take the fingerprint -->
@@ -85,6 +90,13 @@
           />
         {/snippet}
       </SettingRow>
+    </Section>
+  {/if}
+
+  <!-- Only with a pinohub which has the themes -->
+  {#if theme.state?.available}
+    <Section title="外観">
+      <ThemeRow {theme} onclick={() => (ui.settingsSub = 'theme')} />
     </Section>
   {/if}
 
