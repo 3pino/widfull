@@ -2,7 +2,7 @@ import { TabUi } from '@3pino/app-kit-web/shell';
 
 export type Tab = 'home' | 'lockscreen' | 'shizuku' | 'settings';
 /** The sub-pages of Settings */
-export type SettingsSub = 'diag';
+export type SettingsSub = 'diag' | 'theme';
 
 /** A rejected Android plugin command is a `{ message }` object, not a string. */
 export function errorText(e: unknown): string {
