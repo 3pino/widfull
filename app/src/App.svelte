@@ -66,20 +66,11 @@
     untrack(() => permissionState.refresh());
   });
 
-  // Viewport, zoom, context menu, update watch, external links, developer tools (Ctrl+Shift+I / F12),
+  // Viewport, zoom, context menu, external links, developer tools (Ctrl+Shift+I / F12),
   // back (Alt+Left and Android's back), and back cancelling a confirmation.
   startAppShell({
     nav: ui,
     depthKey: 'widfullDepth',
-    update: {
-      updater,
-      keyPrefix: 'widfull',
-      notify: (version) =>
-        ui.toast(`新しいバージョン v${version} があります`, 'info', {
-          label: '設定を開く',
-          run: () => ui.selectTab('settings'),
-        }),
-    },
     confirmLayer: { request: () => ui.shell.confirmReq, pushLayer: (close) => ui.pushLayer(close) },
   });
 
