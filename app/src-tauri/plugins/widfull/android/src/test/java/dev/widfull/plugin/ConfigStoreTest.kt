@@ -37,8 +37,6 @@ class ConfigStoreTest {
 
     @Test
     fun usesTheOldFilesUntilMigratedThenOnlyTheNewOne() {
-        put("fullwid-config.json", dim(20))
-        assertEquals(20, ConfigStore.read(filesDir).backgroundDim)
         put("widfull-config.json", dim(30))
         assertEquals(30, ConfigStore.read(filesDir).backgroundDim)
 

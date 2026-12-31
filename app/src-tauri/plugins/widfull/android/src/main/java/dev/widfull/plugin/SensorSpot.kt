@@ -5,7 +5,6 @@ import android.hardware.display.DisplayManager
 import android.util.DisplayMetrics
 import android.view.Display
 import android.view.Surface
-import kotlin.math.roundToInt
 
 /** The whole panel in its natural orientation (pixels), and how it is turned now (`Surface.ROTATION_*`). */
 data class Screen(val naturalWidth: Int, val naturalHeight: Int, val rotation: Int) {
@@ -56,10 +55,6 @@ data class SensorSpot(val x: Double, val y: Double, val radius: Double) {
             else -> Circle(nx, ny, r)
         }
     }
-
-    /** The percentages older versions read: an app of those goes on using this spot, roughly. */
-    val xPct get() = (x * 100).roundToInt()
-    val yPct get() = (y * 100).roundToInt()
 
     companion object {
         /** The reverse of [onScreen]. */

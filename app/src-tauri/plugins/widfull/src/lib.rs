@@ -38,10 +38,7 @@ fn migrate<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<(), Box<dyn std::err
     let paths = WorksHome::from_android_files_dir(&files)?.app("widfull")?;
     let settings = MigrateItem::new(
         "settings",
-        [
-            files.join("widfull-config.json"),
-            files.join("fullwid-config.json"),
-        ],
+        [files.join("widfull-config.json")],
         paths.settings_jsonc(),
     );
     for item in migrate_files(&paths, &[settings])?.items {
