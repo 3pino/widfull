@@ -41,7 +41,6 @@ describe('lockscreen layout normalization', () => {
     const sensor = { x: 0.5, y: 0.8312, radius: 0.0907 };
     const saved = normalizeConfig(withSensor(createDefaultConfig(), sensor));
     expect(saved.udfpsCutout.sensor).toEqual(sensor);
-    expect(saved.udfpsCutout.yPct).toBe(83);
 
     const broken = normalizeConfig(withSensor(createDefaultConfig(), { x: 1.4, y: 0.5, radius: 0.1 }));
     expect(broken.udfpsCutout.sensor).toBeUndefined();

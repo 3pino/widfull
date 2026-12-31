@@ -110,7 +110,6 @@ class BrokenSettingsException(cause: Throwable) : Exception(cause)
 object ConfigStore {
     private const val APP_DIR = "3pino-works/widfull"
     private const val FILE_NAME = "widfull-config.json"
-    private const val LEGACY_FILE_NAME = "fullwid-config.json"
     private const val MIGRATION_ID = "settings"
     private const val MIGRATION_SCHEMA_VERSION = 1
     /** tauri-kit's record of what the file and its copy last agreed on, beside the file */
@@ -210,11 +209,7 @@ object ConfigStore {
     @Synchronized
     internal fun read(filesDir: File): WidfullConfig {
         val new = usesNewFolder(filesDir)
-        val text = if (new) {
-            readIfPresent(newFile(filesDir))
-        } else {
-            readIfPresent(File(filesDir, FILE_NAME)) ?: readIfPresent(File(filesDir, LEGACY_FILE_NAME))
-        }
+        val text = readIfPresent(if (new) newFile(filesDir) else File(filesDir, FILE_NAME))
         var parsed = if (text == null) {
             WidfullConfig()
         } else {

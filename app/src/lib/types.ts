@@ -333,17 +333,9 @@ function isSpot(spot: SensorSpot | undefined): spot is SensorSpot {
   return inside(spot.x) && inside(spot.y) && Number.isFinite(spot.radius) && spot.radius > 0 && spot.radius <= 0.5;
 }
 
-/** `config` with the sensor at `sensor` (the older percentages follow, for an older version). */
+/** `config` with the sensor at `sensor`. */
 export function withSensor(config: WidfullConfig, sensor: SensorSpot): WidfullConfig {
-  return {
-    ...config,
-    udfpsCutout: {
-      ...config.udfpsCutout,
-      sensor,
-      xPct: Math.round(sensor.x * 100),
-      yPct: Math.round(sensor.y * 100),
-    },
-  };
+  return { ...config, udfpsCutout: { ...config.udfpsCutout, sensor } };
 }
 
 export function createItemId(prefix: string): string {
