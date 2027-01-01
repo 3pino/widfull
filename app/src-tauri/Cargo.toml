@@ -24,16 +24,16 @@ tauri = { version = "2", features = ["devtools"] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tauri-kit = { git = "https://github.com/3pino/tauri-kit", tag = "v0.25.4" }
+tauri-kit = { git = "https://github.com/3pino/tauri-kit", rev = "eb7700565317bc7c50996d5a5f2c6245d6863fb1" }
 # No server upload in Widfull
-tauri-plugin-diag = { git = "https://github.com/3pino/tauri-kit", tag = "v0.25.4", default-features = false }
-tauri-plugin-theme = { git = "https://github.com/3pino/tauri-kit", tag = "v0.25.4" }
+tauri-plugin-diag = { git = "https://github.com/3pino/tauri-kit", rev = "eb7700565317bc7c50996d5a5f2c6245d6863fb1", default-features = false }
+tauri-plugin-theme = { git = "https://github.com/3pino/tauri-kit", rev = "eb7700565317bc7c50996d5a5f2c6245d6863fb1" }
 
 [target.'cfg(target_os = "android")'.dependencies]
 tauri-plugin-widfull = { path = "plugins/widfull" }
-tauri-plugin-update-restart = { git = "https://github.com/3pino/tauri-kit", tag = "v0.25.4" }
-tauri-plugin-apk-updater = { git = "https://github.com/3pino/tauri-kit", tag = "v0.25.4" }
-tauri-plugin-haptics = { git = "https://github.com/3pino/tauri-kit", tag = "v0.25.4" }
-tauri-plugin-shizuku = { git = "https://github.com/3pino/tauri-kit", tag = "v0.25.4" }
+tauri-plugin-update-restart = { git = "https://github.com/3pino/tauri-kit", rev = "eb7700565317bc7c50996d5a5f2c6245d6863fb1" }
+tauri-plugin-apk-updater = { git = "https://github.com/3pino/tauri-kit", rev = "eb7700565317bc7c50996d5a5f2c6245d6863fb1" }
+tauri-plugin-haptics = { git = "https://github.com/3pino/tauri-kit", rev = "eb7700565317bc7c50996d5a5f2c6245d6863fb1" }
+tauri-plugin-shizuku = { git = "https://github.com/3pino/tauri-kit", rev = "eb7700565317bc7c50996d5a5f2c6245d6863fb1" }
 # widfull プラグインの Kotlin が呼ぶ
-tauri-plugin-shared-settings = { git = "https://github.com/3pino/tauri-kit", tag = "v0.25.4" }
+tauri-plugin-shared-settings = { git = "https://github.com/3pino/tauri-kit", rev = "eb7700565317bc7c50996d5a5f2c6245d6863fb1" }
