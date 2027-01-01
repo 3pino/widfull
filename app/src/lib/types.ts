@@ -45,7 +45,6 @@ export interface LockItem {
   /** The widget's label, not the provider's component name. */
   widgetProvider?: string;
   clockFormat?: '24h' | '12h';
-  maxNotifications?: number;
 }
 
 /**
@@ -218,7 +217,6 @@ export function createDefaultConfig(): WidfullConfig {
           row: 2,
           colSpan: 4,
           rowSpan: 3,
-          maxNotifications: 4,
         },
         {
           id: 'dismiss-1',

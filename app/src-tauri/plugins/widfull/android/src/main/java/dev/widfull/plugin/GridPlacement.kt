@@ -1,9 +1,27 @@
 package dev.widfull.plugin
 
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** Where an item is on the screen, in pixels. */
 data class Placement(val x: Int, val y: Int, val width: Int, val height: Int)
+
+/**
+ * The larger part above or below [circle], for a view which takes touches all over and so must not cover the sensor.
+ * Itself when the circle is not on it, or nothing would be left.
+ */
+fun Placement.without(circle: Circle): Placement {
+    if (!circle.touches(x, y, width, height)) return this
+    val above = floor(circle.y - circle.r).toInt() - y
+    val under = ceil(circle.y + circle.r).toInt()
+    val below = y + height - under
+    return when {
+        above >= below && above > 0 -> copy(height = above)
+        below > 0 -> copy(y = under, height = below)
+        else -> this
+    }
+}
 
 /**
  * The item's cells on a screen of this size. The two edges are rounded rather than the size, so that items with no gap

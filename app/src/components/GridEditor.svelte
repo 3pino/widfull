@@ -287,7 +287,7 @@
             <span class="lock-tile-date">12月11日 (金)</span>
           {:else if item.kind === 'notifications'}
             <strong>{item.label}</strong>
-            <span class="lock-tile-sub">通知リスト（最大 {item.maxNotifications ?? 4} 件）</span>
+            <span class="lock-tile-sub">通知リスト</span>
           {:else if item.kind === 'dismiss'}
             <strong>{item.label}</strong>
             <span class="lock-tile-sub">通常表示</span>

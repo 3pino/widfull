@@ -19,7 +19,7 @@ Android では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシス�
 
 ## 表示と非表示
 
-- カスタムロック画面が有効で、ロック中のときに表示する。`SCREEN_ON`、設定の保存、表示中の通知の変化で描き直す
+- カスタムロック画面が有効で、ロック中のときに表示する。`SCREEN_ON` と設定の保存で描き直す。通知の一覧は、変化のたびに自分だけ描き直す
 - `SCREEN_OFF` と `USER_PRESENT`（解除）で消す。`USER_PRESENT` は SystemUI が送り、SystemUI はシステムの UID ではないので、受信は `RECEIVER_EXPORTED` で登録する
 - 次の操作で閉じたあとは、次に画面を消すまで表示しない
 
@@ -49,7 +49,7 @@ Android では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシス�
 | 種類（`kind`） | 内容 |
 | --- | --- |
 | `clock` | 時刻と日付 |
-| `notifications` | 通知の一覧（グループの要約を除き、新しい順に既定 4 件、各 1 行）。タップの操作はない |
+| `notifications` | 通知の一覧（下の「通知の一覧」） |
 | `app` | ランチャーに出るアプリの起動 |
 | `camera` | セキュアカメラ（`STILL_IMAGE_CAMERA_SECURE`。起動できなければ通常のカメラ） |
 | `action` | 下のアクション |
@@ -71,12 +71,23 @@ Android では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシス�
 | `dismiss_overlay` | 閉じる | — |
 | `shizuku_cmd` | 任意の shell コマンド | Shizuku |
 
+## 通知の一覧
+
+OS の通知と同じカードで表示する（`NotificationListView`）。高さはカードの分だけで、枠に入りきらないときは枠の中でスクロールする。通知がないときは何も出さない。
+
+- 並び順はシステムの順。最小化された通知（`IMPORTANCE_MIN`）は出さない。同じグループは 1 枚にまとめる
+- 開くと、本文の全体と通知のボタン（返信・既読など）を出す
+- タップは、解除してから通知を開く。横に払うと消す。消せない通知は戻る
+- ボタンは、画面を開くもの、入力があるもの、認証が必要なものは解除してから実行し、返信は入力のダイアログを出す（`NotificationActivity`）。その他はそのまま実行する。Android 11 以前は見分けられないため、すべて解除してから実行する
+- 出す通知と内容は、Android のロック画面の通知の設定と、通知・アプリ・チャンネルの公開範囲に合わせる。プレビューは解除中なのですべて出す
+- `accessibility` 方式では、一覧のウィンドウはカードの高さだけにする。センサーに重なるときは、重ならない側に枠を縮める
+
 ## ロックの解除
 
 | 対象 | 動作 |
 | --- | --- |
 | カメラ・アクション・ウィジェット・通知の確認 | ロック画面上でそのまま実行する。解除が必要な画面は Android が扱う |
-| アプリ、指紋アイコン | `LockScreenActivity` が `requestDismissKeyguard()` を呼び、指紋や PIN の認証に成功したあとで実行する |
+| アプリ、指紋アイコン、通知を開く操作 | `LockScreenActivity` か `NotificationActivity` が `requestDismissKeyguard()` を呼び、指紋や PIN の認証に成功したあとで実行する |
 
 ## 画面内指紋センサー（UDFPS）
 
