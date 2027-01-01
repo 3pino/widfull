@@ -35,7 +35,7 @@ jobs:
       - run: npm test
         working-directory: app
 
-  # Android（実機向けの arm64。デバッグ署名）と Kotlin の試験（3pino/works の tauri-build）
+  # Android（実機向けの arm64。デバッグ署名）と Kotlin の試験
   android:
     runs-on: ubuntu-26.04
     steps:
