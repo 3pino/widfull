@@ -1,4 +1,3 @@
-// 使っている機能に必要な Android の設定。ナビの印・ホームの「Android の権限」・Pinohub の通知が、この一覧を使う
 import type { NamedSetting } from '@3pino/app-kit-web/android';
 import type { ActionId, WidfullConfig } from './types';
 

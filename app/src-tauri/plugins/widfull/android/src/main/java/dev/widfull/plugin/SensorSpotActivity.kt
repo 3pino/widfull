@@ -240,8 +240,8 @@ class SensorSpotActivity : Activity() {
     }
 
     /**
-     * Draws the spot and takes the touches. A touch puts the spot under the finger; one that starts on the spot drags
-     * it without a jump, so the part under the finger can be seen.
+     * A touch puts the spot under the finger; one that starts on the spot drags it without a jump, so the part under
+     * the finger can be seen.
      */
     @SuppressLint("ViewConstructor")
     private inner class SpotView(context: Context) : View(context) {

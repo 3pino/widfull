@@ -47,7 +47,6 @@ class Store {
     void this.prefillSensor().catch(() => {});
   }
 
-  /** Registers the sensor without asking, when it is not registered yet and can be told. */
   private async prefillSensor() {
     if (this.picking || this.config.udfpsCutout.sensor) return;
     const spot = await native.sensorSpot();

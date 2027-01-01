@@ -249,7 +249,7 @@ class WidfullAccessibilityService : AccessibilityService() {
         val sensor = if (cfg.udfpsCutout.enabled) cfg.udfpsCutout.circle(this) else null
         val hole = sensor?.takeIf { cfg.udfpsCutout.sensor != null }
 
-        // 1) Non-touchable solid/dimmed backdrop so UDFPS and system gestures underneath always receive touches.
+        // Non-touchable backdrop, so that UDFPS and system gestures underneath always receive touches.
         val alpha = (cfg.backgroundDim * 255 / 100).coerceIn(0, 255)
         val backdrop = BackdropView(this, Color.argb(alpha, 10, 12, 16), hole)
         val backdropParams = baseOverlayParams(
@@ -268,7 +268,7 @@ class WidfullAccessibilityService : AccessibilityService() {
             .onSuccess { overlayViews.add(backdrop) }
             .onFailure { logDiagWarning("accessibility", "failed to add backdrop overlay", it) }
 
-        // 2) Per-item overlay windows positioned on the grid; non-interactive items remain touch-transparent.
+        // A window per item, so that touches outside the items go through to what is underneath.
         val padH = LockScreenViewBuilder.dp(this, 16)
         val padTop = LockScreenViewBuilder.dp(this, 48)
         val padBottom = LockScreenViewBuilder.dp(this, 36)

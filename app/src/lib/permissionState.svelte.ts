@@ -1,4 +1,3 @@
-// 不足している権限（ナビの印）。設定と状態を読めたら監視を始め、必要な設定が変わるたびに確認する
 import type { NamedSetting } from '@3pino/app-kit-web/android';
 import { startPermissionWatch } from '@3pino/app-kit-web/android/permissionWatch';
 import { neededPermissions } from './permissions';

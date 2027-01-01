@@ -9,7 +9,6 @@ import kotlin.math.roundToInt
  * fingerprint sensor did not unlock it: where the windows are, and whether a touch stayed in one of them.
  */
 internal object LockScreenLog {
-    /** A window of the lock screen, as it is on the screen. */
     data class Placed(val kind: String, val touchable: Boolean, val left: Int, val top: Int, val width: Int, val height: Int)
 
     fun placed(kind: String, touchable: Boolean, view: View): Placed {
@@ -18,7 +17,6 @@ internal object LockScreenLog {
         return Placed(kind, touchable, at[0], at[1], view.width, view.height)
     }
 
-    /** The screen, the sensor's spot on it, and every window over the spot. */
     fun shown(screen: Screen, sensor: Circle?, registered: Boolean, windows: List<Placed>): String {
         val spot = sensor?.let { "${it.x.roundToInt()},${it.y.roundToInt()} r=${it.r.roundToInt()}" } ?: "none"
         val over = sensor?.let { c -> windows.filter { c.touches(it.left, it.top, it.width, it.height) } }.orEmpty()
@@ -30,7 +28,6 @@ internal object LockScreenLog {
             "over_sensor=[$list]"
     }
 
-    /** A touch which a window of the lock screen took. */
     fun taken(kind: String, x: Float, y: Float, sensor: Circle?): String {
         val from = sensor?.let { " from_sensor=${hypot(x - it.x, y - it.y).roundToInt()} r=${it.r.roundToInt()}" }
         return "touch taken by $kind at=${x.roundToInt()},${y.roundToInt()}${from.orEmpty()}"
