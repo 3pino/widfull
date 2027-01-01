@@ -4,14 +4,11 @@
   import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import Modal from '@3pino/ui-kit-web/Modal.svelte';
   import TextInput from '@3pino/ui-kit-web/TextInput.svelte';
-  import Toggle from '@3pino/ui-kit-web/Toggle.svelte';
   import { native } from '../lib/native';
   import { store } from '../lib/store.svelte';
   import {
     ACTION_CATALOG,
     createItemId,
-    defaultUnlockRequired,
-    fixedUnlock,
     KIND_LABELS,
     normalizeItem,
     type ActionId,
@@ -45,7 +42,6 @@
   let row = $state(String(init?.row ?? 0));
   let colSpan = $state(String(init?.colSpan ?? 1));
   let rowSpan = $state(String(init?.rowSpan ?? 1));
-  let unlockRequired = $state(init?.unlockRequired ?? defaultUnlockRequired(init?.kind ?? 'app'));
   let packageName = $state(init?.packageName ?? '');
   let activityName = $state(init?.activityName ?? '');
   let actionId = $state<ActionId>(init?.actionId ?? 'flashlight');
@@ -82,7 +78,6 @@
 
   function changeKind(next: LockItemKind) {
     kind = next;
-    unlockRequired = defaultUnlockRequired(next);
     if (isNew) label = next === 'dismiss' ? '閉じる' : KIND_LABELS[next];
     if (next === 'app') void ensureApps();
   }
@@ -130,7 +125,6 @@
         row: Number(row),
         colSpan: Number(colSpan),
         rowSpan: Number(rowSpan),
-        unlockRequired,
         packageName: kind === 'app' ? packageName.trim() : undefined,
         activityName: kind === 'app' ? activityName.trim() : undefined,
         actionId: kind === 'action' ? actionId : undefined,
@@ -167,7 +161,7 @@
 
   {#if kind === 'app'}
     <div class="field">
-      <label class="small muted" for="app-search">アプリ選択（タップで解除後に起動）</label>
+      <label class="small muted" for="app-search">アプリ選択</label>
       <TextInput id="app-search" bind:value={appQuery} placeholder="アプリ名やパッケージ名で検索" />
       <div class="scroll app-list">
         {#if loadingApps}
@@ -182,8 +176,15 @@
               class:selected={packageName === app.packageName}
               onclick={() => pickApp(app)}
             >
-              <span>{app.label}</span>
-              <span class="small muted">{app.packageName}</span>
+              {#if app.icon}
+                <img class="app-pick-icon" src="data:image/png;base64,{app.icon}" alt="" />
+              {:else}
+                <span class="app-pick-icon"></span>
+              {/if}
+              <span class="app-pick-name">
+                <span>{app.label}</span>
+                <span class="small muted">{app.packageName}</span>
+              </span>
             </button>
           {/each}
         {/if}
@@ -237,13 +238,6 @@
       <TextInput id="item-rspan" bind:value={rowSpan} inputmode="numeric" />
     </div>
   </div>
-
-  {#if fixedUnlock(kind, actionId) === null}
-    <div class="row">
-      <span class="grow small">タップ時にロック解除（指紋・PIN）を要求する</span>
-      <Toggle label="ロック解除を要求" bind:checked={unlockRequired} />
-    </div>
-  {/if}
 
   <div class="row">
     {#if !isNew && ondelete && initial}

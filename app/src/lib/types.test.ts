@@ -1,40 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createDefaultConfig,
-  defaultUnlockRequired,
-  normalizeConfig,
-  normalizeItem,
-  withSensor,
-  type ActionId,
-  type LockItem,
-  type LockItemKind,
-} from './types';
+import { createDefaultConfig, normalizeConfig, normalizeItem, withSensor, type LockItem } from './types';
 
 describe('lockscreen layout normalization', () => {
-  it('defaults app items to unlockRequired=true and others to false', () => {
-    expect(defaultUnlockRequired('app')).toBe(true);
-    expect(defaultUnlockRequired('camera')).toBe(false);
-    expect(defaultUnlockRequired('action')).toBe(false);
-    expect(defaultUnlockRequired('app_widget')).toBe(false);
-    expect(defaultUnlockRequired('clock')).toBe(false);
-    expect(defaultUnlockRequired('dismiss')).toBe(false);
-  });
-
-  it('asks for unlock where the kind leaves no choice, whatever was saved', () => {
-    const normalized = (kind: LockItemKind, unlockRequired: boolean, actionId?: ActionId) =>
-      normalizeItem(
-        { id: 'x', kind, label: 'x', col: 0, row: 0, colSpan: 1, rowSpan: 1, unlockRequired, actionId },
-        4,
-        8,
-      ).unlockRequired;
-    expect(normalized('app', false)).toBe(true);
-    expect(normalized('fingerprint', false)).toBe(true);
-    expect(normalized('app_widget', true)).toBe(false);
-    expect(normalized('action', true, 'dismiss_overlay')).toBe(false);
-    expect(normalized('action', true, 'flashlight')).toBe(true);
-    expect(normalized('camera', false)).toBe(false);
-  });
-
   it('clamps item coordinates and spans inside the grid', () => {
     const raw: LockItem = {
       id: 'x',
@@ -44,14 +11,13 @@ describe('lockscreen layout normalization', () => {
       row: 20,
       colSpan: 6,
       rowSpan: 2,
-      unlockRequired: true,
       packageName: 'com.example.app',
     };
     const norm = normalizeItem(raw, 4, 8);
     expect(norm.colSpan).toBe(4);
     expect(norm.col).toBe(0);
     expect(norm.row).toBe(6);
-    expect(norm.label).toBe('アプリ（要解除）');
+    expect(norm.label).toBe('アプリ');
   });
 
   it('keeps a registered sensor spot and drops a broken one', () => {

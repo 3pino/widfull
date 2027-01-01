@@ -13,13 +13,10 @@ class LockScreenActivity : Activity() {
         private const val EXTRA_MODE = "mode"
         private const val EXTRA_PKG = "pkg"
         private const val EXTRA_ACT = "act"
-        private const val EXTRA_ACTION_ID = "action_id"
-        private const val EXTRA_SHELL_CMD = "shell_cmd"
 
         private const val MODE_PREVIEW = "preview"
         private const val MODE_LOCKSCREEN = "lockscreen"
         private const val MODE_UNLOCK_AND_APP = "unlock_and_app"
-        private const val MODE_UNLOCK_AND_ACTION = "unlock_and_action"
         private const val MODE_UNLOCK_ONLY = "unlock_only"
 
         fun launchPreview(ctx: Context) {
@@ -46,17 +43,6 @@ class LockScreenActivity : Activity() {
                     putExtra(EXTRA_MODE, MODE_UNLOCK_AND_APP)
                     putExtra(EXTRA_PKG, packageName)
                     putExtra(EXTRA_ACT, activityName)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                },
-            )
-        }
-
-        fun launchUnlockAndAction(ctx: Context, actionId: String, shellCmd: String = "") {
-            ctx.startActivity(
-                Intent(ctx, LockScreenActivity::class.java).apply {
-                    putExtra(EXTRA_MODE, MODE_UNLOCK_AND_ACTION)
-                    putExtra(EXTRA_ACTION_ID, actionId)
-                    putExtra(EXTRA_SHELL_CMD, shellCmd)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 },
             )
@@ -115,18 +101,6 @@ class LockScreenActivity : Activity() {
                     this,
                     onUnlocked = {
                         ActionExecutor.launchApp(this, pkg, act)
-                        finish()
-                    },
-                    onCancel = { finish() },
-                )
-            }
-            MODE_UNLOCK_AND_ACTION -> {
-                val actionId = intent.getStringExtra(EXTRA_ACTION_ID).orEmpty()
-                val shellCmd = intent.getStringExtra(EXTRA_SHELL_CMD).orEmpty()
-                ActionExecutor.dismissKeyguardAndRun(
-                    this,
-                    onUnlocked = {
-                        ActionExecutor.runActionAsync(this, actionId, shellCmd) {}
                         finish()
                     },
                     onCancel = { finish() },
