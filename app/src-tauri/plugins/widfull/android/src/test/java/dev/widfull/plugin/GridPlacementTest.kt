@@ -26,6 +26,15 @@ class GridPlacementTest {
     }
 
     @Test
+    fun isCutShortOfTheSensorOnItsLargerSide() {
+        val list = Placement(0, 100, 1000, 1000)
+        assertEquals(Placement(0, 100, 1000, 700), list.without(Circle(500.0, 900.0, 100.0)))
+        assertEquals(Placement(0, 400, 1000, 700), list.without(Circle(500.0, 300.0, 100.0)))
+        assertEquals(list, list.without(Circle(500.0, 1500.0, 100.0)))
+        assertEquals(list, list.without(Circle(500.0, 600.0, 600.0)))
+    }
+
+    @Test
     fun lengthsWhichLeaveNoRoomStillGiveAWindowASize() {
         val at = SurfaceLayout(paddingTop = 5000).place(item(0, 0), 1080, 2400, 2.625f)
         assertEquals(1, at.height)

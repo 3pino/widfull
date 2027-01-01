@@ -17,12 +17,12 @@ import android.widget.TextView
 
 object LockScreenViewBuilder {
     // Solid opaque surfaces aligned with @3pino/design-system (hue 215 dark theme).
-    private val BG_SURFACE = Color.rgb(28, 33, 42)
-    private val BG_SURFACE_ALT = Color.rgb(38, 45, 57)
+    val BG_SURFACE = Color.rgb(28, 33, 42)
+    val BG_SURFACE_ALT = Color.rgb(38, 45, 57)
     private val BORDER_COLOR = Color.rgb(58, 67, 82)
-    private val TEXT_PRIMARY = Color.rgb(236, 240, 246)
-    private val TEXT_MUTED = Color.rgb(160, 171, 189)
-    private val ACCENT_COLOR = Color.rgb(112, 169, 255)
+    val TEXT_PRIMARY = Color.rgb(236, 240, 246)
+    val TEXT_MUTED = Color.rgb(160, 171, 189)
+    val ACCENT_COLOR = Color.rgb(112, 169, 255)
 
     fun dp(ctx: Context, value: Int): Int {
         return TypedValue.applyDimension(
@@ -48,7 +48,8 @@ object LockScreenViewBuilder {
         for (item in config.lockscreen.items) {
             val at = config.lockscreen.place(item, dm.widthPixels, dm.heightPixels, dm.density)
             val view = buildItemView(ctx, item, at.width, at.height, radius, isPreview = isPreview)
-            val lp = FrameLayout.LayoutParams(at.width, at.height).apply {
+            val height = if (item.kind == "notifications") ViewGroup.LayoutParams.WRAP_CONTENT else at.height
+            val lp = FrameLayout.LayoutParams(at.width, height).apply {
                 leftMargin = at.x
                 topMargin = at.y
             }
@@ -86,6 +87,9 @@ object LockScreenViewBuilder {
         radiusPx: Int,
         isPreview: Boolean = false,
     ): View {
+        // The list has no card of its own, and is only as high as its cards
+        if (item.kind == "notifications") return NotificationListView(ctx, heightPx, radiusPx, isPreview)
+
         val density = ctx.resources.displayMetrics.density.coerceAtLeast(1f)
         val widthDp = (widthPx / density).toInt()
         val heightDp = (heightPx / density).toInt()
@@ -141,43 +145,6 @@ object LockScreenViewBuilder {
                 }
                 container.addView(timeClock)
                 container.addView(dateClock)
-            }
-
-            "notifications" -> {
-                container.gravity = Gravity.TOP or Gravity.START
-                val header = TextView(ctx).apply {
-                    text = item.label.ifBlank { "通知" }
-                    setTextColor(TEXT_MUTED)
-                    textSize = 12f
-                    typeface = Typeface.DEFAULT_BOLD
-                }
-                container.addView(header)
-                val notifs = WidfullNotificationListener.currentNotifications(ctx, item.maxNotifications)
-                if (notifs.isEmpty()) {
-                    val empty = TextView(ctx).apply {
-                        text = if (WidfullNotificationListener.isEnabled(ctx)) {
-                            "通知はありません"
-                        } else {
-                            "通知アクセスを許可すると表示されます"
-                        }
-                        setTextColor(TEXT_MUTED)
-                        textSize = 13f
-                        setPadding(0, dp(ctx, 6), 0, 0)
-                    }
-                    container.addView(empty)
-                } else {
-                    for (n in notifs) {
-                        val row = TextView(ctx).apply {
-                            text = if (n.text.isNotBlank()) "${n.title}: ${n.text}" else n.title
-                            setTextColor(TEXT_PRIMARY)
-                            textSize = 13f
-                            maxLines = 1
-                            ellipsize = TextUtils.TruncateAt.END
-                            setPadding(0, dp(ctx, 5), 0, 0)
-                        }
-                        container.addView(row)
-                    }
-                }
             }
 
             "fingerprint" -> {
@@ -240,7 +207,7 @@ object LockScreenViewBuilder {
             }
         }
 
-        if (item.kind != "clock" && item.kind != "notifications") {
+        if (item.kind != "clock") {
             container.setOnClickListener {
                 ActionExecutor.handleLockItemTap(ctx, item, isPreview = isPreview)
             }

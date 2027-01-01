@@ -84,14 +84,6 @@ class WidfullAccessibilityService : AccessibilityService() {
         }
     }
 
-    private val notifListener: () -> Unit = {
-        mainHandler.post {
-            if (overlayViews.isNotEmpty() && !suppressedForWake) {
-                syncLockScreenState()
-            }
-        }
-    }
-
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val now = SystemClock.elapsedRealtime()
@@ -145,7 +137,6 @@ class WidfullAccessibilityService : AccessibilityService() {
         OffsavePause.resume(this)
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         ConfigStore.addListener(configListener)
-        WidfullNotificationListener.addChangeListener(notifListener)
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -199,7 +190,6 @@ class WidfullAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         dev.threepino.diag.NativeLog.i("accessibility", "destroyed")
         ConfigStore.removeListener(configListener)
-        WidfullNotificationListener.removeChangeListener(notifListener)
         runCatching { unregisterReceiver(screenReceiver) }
         removeOverlay()
         WidgetHostBridge.stopListening(this)
@@ -269,11 +259,15 @@ class WidfullAccessibilityService : AccessibilityService() {
         // A window per item, so that touches outside the items go through to what is underneath.
         val radius = LockScreenViewBuilder.dp(this, cfg.lockscreen.cornerRadius)
         for (item in cfg.lockscreen.items) {
-            val (x, y, itemW, itemH) = cfg.lockscreen.place(item, dm.widthPixels, dm.heightPixels, dm.density)
+            val list = item.kind == "notifications"
+            var at = cfg.lockscreen.place(item, dm.widthPixels, dm.heightPixels, dm.density)
+            if (list && sensor != null) at = at.without(sensor)
+            val (x, y, itemW, itemH) = at
+            // Only as high as its cards, so that touches below them go through
+            val windowH = if (list) WindowManager.LayoutParams.WRAP_CONTENT else itemH
 
             val touchesSensor = sensor?.touches(x, y, itemW, itemH) == true
             val touchable = item.kind != "clock" &&
-                item.kind != "notifications" &&
                 !(item.kind == "fingerprint" && cfg.udfpsCutout.enabled) &&
                 !touchesSensor
 
@@ -284,10 +278,10 @@ class WidfullAccessibilityService : AccessibilityService() {
             }.apply {
                 addView(
                     LockScreenViewBuilder.buildItemView(this@WidfullAccessibilityService, item, itemW, itemH, radius),
-                    FrameLayout.LayoutParams(itemW, itemH),
+                    FrameLayout.LayoutParams(itemW, windowH),
                 )
             }
-            val params = baseOverlayParams(itemW, itemH, touchable).apply {
+            val params = baseOverlayParams(itemW, windowH, touchable).apply {
                 gravity = Gravity.TOP or Gravity.START
                 this.x = x
                 this.y = y

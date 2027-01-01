@@ -46,7 +46,6 @@ data class LockItem(
     val appWidgetId: Int = -1,
     val widgetProvider: String = "",
     val clockFormat: String = "24h",
-    val maxNotifications: Int = 4,
 )
 
 data class SurfaceLayout(
@@ -87,7 +86,7 @@ fun defaultLockscreenLayout(): SurfaceLayout = SurfaceLayout(
     rows = 8,
     items = listOf(
         LockItem("clock-1", "clock", "時計", 0, 0, 4, 2, clockFormat = "24h"),
-        LockItem("notifs-1", "notifications", "通知", 0, 2, 4, 3, maxNotifications = 4),
+        LockItem("notifs-1", "notifications", "通知", 0, 2, 4, 3),
         LockItem("dismiss-1", "dismiss", "閉じる", 1, 5, 2, 1),
         LockItem("fingerprint-1", "fingerprint", "指紋", 1, 6, 2, 1),
         LockItem("action-flashlight", "action", "ライト", 0, 7, 1, 1, actionId = "flashlight"),
@@ -406,7 +405,6 @@ object ConfigStore {
                     appWidgetId = if (it.has("appWidgetId") && !it.isNull("appWidgetId")) it.optInt("appWidgetId", -1) else -1,
                     widgetProvider = it.optString("widgetProvider", ""),
                     clockFormat = it.optString("clockFormat", "24h"),
-                    maxNotifications = it.optInt("maxNotifications", 4).coerceIn(1, 10),
                 ),
             )
         }
@@ -469,7 +467,6 @@ object ConfigStore {
                 .put("colSpan", it.colSpan)
                 .put("rowSpan", it.rowSpan)
                 .put("clockFormat", it.clockFormat)
-                .put("maxNotifications", it.maxNotifications)
             if (it.packageName.isNotEmpty()) itemObj.put("packageName", it.packageName)
             if (it.activityName.isNotEmpty()) itemObj.put("activityName", it.activityName)
             if (it.actionId.isNotEmpty()) itemObj.put("actionId", it.actionId)
