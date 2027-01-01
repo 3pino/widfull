@@ -84,7 +84,7 @@ fun defaultLockscreenLayout(): SurfaceLayout = SurfaceLayout(
         LockItem("clock-1", "clock", "時計", 0, 0, 4, 2, unlockRequired = false, clockFormat = "24h"),
         LockItem("notifs-1", "notifications", "通知", 0, 2, 4, 3, unlockRequired = false, maxNotifications = 4),
         LockItem("dismiss-1", "dismiss", "閉じる", 1, 5, 2, 1, unlockRequired = false),
-        LockItem("fingerprint-1", "fingerprint", "指紋", 1, 6, 2, 1, unlockRequired = false),
+        LockItem("fingerprint-1", "fingerprint", "指紋", 1, 6, 2, 1, unlockRequired = true),
         LockItem("action-flashlight", "action", "ライト", 0, 7, 1, 1, unlockRequired = false, actionId = "flashlight"),
         LockItem("camera-1", "camera", "カメラ", 3, 7, 1, 1, unlockRequired = false),
     ),
@@ -385,6 +385,9 @@ object ConfigStore {
             val rSpan = it.optInt("rowSpan", 1).coerceIn(1, rows)
             val col = it.optInt("col", 0).coerceIn(0, cols - cSpan)
             val row = it.optInt("row", 0).coerceIn(0, rows - rSpan)
+            val actionId = it.optString("actionId", "")
+            // The same rule as `fixedUnlock` in the app
+            val userChooses = kind == "camera" || (kind == "action" && actionId != "dismiss_overlay")
             items.add(
                 LockItem(
                     id = it.optString("id", "item-$i"),
@@ -394,10 +397,14 @@ object ConfigStore {
                     row = row,
                     colSpan = cSpan,
                     rowSpan = rSpan,
-                    unlockRequired = it.optBoolean("unlockRequired", kind == "app"),
+                    unlockRequired = if (userChooses) {
+                        it.optBoolean("unlockRequired", false)
+                    } else {
+                        kind == "app" || kind == "fingerprint"
+                    },
                     packageName = it.optString("packageName", ""),
                     activityName = it.optString("activityName", ""),
-                    actionId = it.optString("actionId", ""),
+                    actionId = actionId,
                     shellCommand = it.optString("shellCommand", ""),
                     appWidgetId = if (it.has("appWidgetId") && !it.isNull("appWidgetId")) it.optInt("appWidgetId", -1) else -1,
                     widgetProvider = it.optString("widgetProvider", ""),

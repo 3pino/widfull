@@ -259,6 +259,27 @@ class ConfigStoreTest {
     }
 
     @Test
+    fun asksForUnlockWhereTheKindLeavesNoChoice() {
+        val items = listOf(
+            Triple("app", "", false),
+            Triple("fingerprint", "", false),
+            Triple("app_widget", "", true),
+            Triple("action", "dismiss_overlay", true),
+            Triple("action", "flashlight", true),
+            Triple("camera", "", false),
+        ).joinToString(",") { (kind, action, saved) ->
+            """{"kind":"$kind","actionId":"$action","unlockRequired":$saved}"""
+        }
+
+        val parsed = ConfigStore.parse("""{"lockscreen":{"items":[$items]}}""")
+
+        assertEquals(
+            listOf(true, true, false, false, true, false),
+            parsed.lockscreen.items.map { it.unlockRequired },
+        )
+    }
+
+    @Test
     fun defaultsToOpaqueBackdropAndDismissEnabled() {
         val cfg = WidfullConfig()
         assertEquals(100, cfg.backgroundDim)
