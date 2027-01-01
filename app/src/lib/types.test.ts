@@ -5,7 +5,9 @@ import {
   normalizeConfig,
   normalizeItem,
   withSensor,
+  type ActionId,
   type LockItem,
+  type LockItemKind,
 } from './types';
 
 describe('lockscreen layout normalization', () => {
@@ -16,6 +18,21 @@ describe('lockscreen layout normalization', () => {
     expect(defaultUnlockRequired('app_widget')).toBe(false);
     expect(defaultUnlockRequired('clock')).toBe(false);
     expect(defaultUnlockRequired('dismiss')).toBe(false);
+  });
+
+  it('asks for unlock where the kind leaves no choice, whatever was saved', () => {
+    const normalized = (kind: LockItemKind, unlockRequired: boolean, actionId?: ActionId) =>
+      normalizeItem(
+        { id: 'x', kind, label: 'x', col: 0, row: 0, colSpan: 1, rowSpan: 1, unlockRequired, actionId },
+        4,
+        8,
+      ).unlockRequired;
+    expect(normalized('app', false)).toBe(true);
+    expect(normalized('fingerprint', false)).toBe(true);
+    expect(normalized('app_widget', true)).toBe(false);
+    expect(normalized('action', true, 'dismiss_overlay')).toBe(false);
+    expect(normalized('action', true, 'flashlight')).toBe(true);
+    expect(normalized('camera', false)).toBe(false);
   });
 
   it('clamps item coordinates and spans inside the grid', () => {
