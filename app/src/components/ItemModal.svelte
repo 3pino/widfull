@@ -11,6 +11,7 @@
     ACTION_CATALOG,
     createItemId,
     defaultUnlockRequired,
+    fixedUnlock,
     KIND_LABELS,
     normalizeItem,
     type ActionId,
@@ -237,7 +238,7 @@
     </div>
   </div>
 
-  {#if kind !== 'dismiss' && kind !== 'clock' && kind !== 'notifications' && kind !== 'fingerprint'}
+  {#if fixedUnlock(kind, actionId) === null}
     <div class="row">
       <span class="grow small">タップ時にロック解除（指紋・PIN）を要求する</span>
       <Toggle label="ロック解除を要求" bind:checked={unlockRequired} />

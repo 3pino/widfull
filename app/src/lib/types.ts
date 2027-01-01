@@ -34,7 +34,7 @@ export interface LockItem {
   row: number;
   colSpan: number;
   rowSpan: number;
-  /** Apps ask for unlock even when this is false. */
+  /** The user's choice only where `fixedUnlock` is null; `normalizeItem` sets it for the others. */
   unlockRequired: boolean;
   /** Package name for `app` items. */
   packageName?: string;
@@ -170,6 +170,16 @@ export function defaultUnlockRequired(kind: LockItemKind): boolean {
   return kind === 'app';
 }
 
+/**
+ * What a tap on the item does about the lock when there is nothing to choose, or null where the user chooses.
+ * Apps and the fingerprint icon always unlock. A widget takes its own taps, and closing the overlay
+ * is done before the lock is asked about. `ConfigStore.parse` has the same rule.
+ */
+export function fixedUnlock(kind: LockItemKind, actionId?: ActionId): boolean | null {
+  if (kind === 'camera' || (kind === 'action' && actionId !== 'dismiss_overlay')) return null;
+  return kind === 'app' || kind === 'fingerprint';
+}
+
 export function createDefaultConfig(): WidfullConfig {
   return {
     version: 1,
@@ -230,7 +240,7 @@ export function createDefaultConfig(): WidfullConfig {
           row: 6,
           colSpan: 2,
           rowSpan: 1,
-          unlockRequired: false,
+          unlockRequired: true,
         },
         {
           id: 'action-flashlight',
@@ -287,6 +297,7 @@ export function normalizeItem(item: LockItem, columns: number, rows: number): Lo
     row,
     colSpan,
     rowSpan,
+    unlockRequired: fixedUnlock(item.kind, item.actionId) ?? item.unlockRequired,
     label: item.label.trim() || KIND_LABELS[item.kind],
   };
 }
