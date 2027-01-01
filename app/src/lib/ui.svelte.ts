@@ -10,7 +10,7 @@ export function errorText(e: unknown): string {
 
 class Ui extends TabUi<Tab> {
   settingsSub = $state<SettingsSub | null>(null);
-  /** 不足している権限を表示する依頼。ホームが、その行を開いたら戻す */
+  /** 不足している権限を表示する依頼（表示したら false に戻す） */
   permissionsRequested = $state(false);
 
   showPermissions() {
