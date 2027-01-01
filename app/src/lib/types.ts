@@ -45,7 +45,6 @@ export interface LockItem {
   /** The widget's label, not the provider's component name. */
   widgetProvider?: string;
   clockFormat?: '24h' | '12h';
-  maxNotifications?: number;
 }
 
 /**
@@ -73,6 +72,15 @@ export interface SurfaceLayout {
   items: LockItem[];
 }
 
+/** The lock screen's grid. The lengths are in dp: between items, their corners, and around the grid. */
+export interface LockLayout extends SurfaceLayout {
+  gap: number;
+  cornerRadius: number;
+  paddingSide: number;
+  paddingTop: number;
+  paddingBottom: number;
+}
+
 export interface WidfullConfig {
   version: number;
   enabled: boolean;
@@ -83,7 +91,7 @@ export interface WidfullConfig {
   dismissOnVolumeKey: boolean;
   dismissOnPowerCycle: boolean;
   udfpsCutout: UdfpsCutout;
-  lockscreen: SurfaceLayout;
+  lockscreen: LockLayout;
   shade: SurfaceLayout;
   launcher: SurfaceLayout;
 }
@@ -185,6 +193,11 @@ export function createDefaultConfig(): WidfullConfig {
     lockscreen: {
       columns: 4,
       rows: 8,
+      gap: 8,
+      cornerRadius: 14,
+      paddingSide: 20,
+      paddingTop: 52,
+      paddingBottom: 40,
       items: [
         {
           id: 'clock-1',
@@ -204,7 +217,6 @@ export function createDefaultConfig(): WidfullConfig {
           row: 2,
           colSpan: 4,
           rowSpan: 3,
-          maxNotifications: 4,
         },
         {
           id: 'dismiss-1',
@@ -263,10 +275,13 @@ function clampInt(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(n)));
 }
 
+/** For values which have no upper limit. */
+const atLeast = (n: number, min: number) => clampInt(n, min, Number.MAX_SAFE_INTEGER);
+
 /** Clamps grid coordinates and spans so every item stays inside the surface bounds. */
 export function normalizeItem(item: LockItem, columns: number, rows: number): LockItem {
-  const cols = clampInt(columns, 2, 8);
-  const totalRows = clampInt(rows, 4, 14);
+  const cols = atLeast(columns, 1);
+  const totalRows = atLeast(rows, 1);
   const colSpan = clampInt(item.colSpan, 1, cols);
   const rowSpan = clampInt(item.rowSpan, 1, totalRows);
   const col = clampInt(item.col, 0, cols - colSpan);
@@ -281,12 +296,15 @@ export function normalizeItem(item: LockItem, columns: number, rows: number): Lo
   };
 }
 
-export function normalizeConfig(raw: Partial<WidfullConfig> | null | undefined): WidfullConfig {
+/** Settings as saved, which an earlier version may have written without the grid's lengths. */
+export type SavedConfig = Partial<Omit<WidfullConfig, 'lockscreen'>> & { lockscreen?: Partial<LockLayout> };
+
+export function normalizeConfig(raw: SavedConfig | null | undefined): WidfullConfig {
   const base = createDefaultConfig();
   if (!raw) return base;
   const lockRaw = raw.lockscreen ?? base.lockscreen;
-  const columns = clampInt(lockRaw.columns ?? base.lockscreen.columns, 2, 8);
-  const rows = clampInt(lockRaw.rows ?? base.lockscreen.rows, 4, 14);
+  const columns = atLeast(lockRaw.columns ?? base.lockscreen.columns, 1);
+  const rows = atLeast(lockRaw.rows ?? base.lockscreen.rows, 1);
   const items = Array.isArray(lockRaw.items)
     ? lockRaw.items.map((it) => normalizeItem(it, columns, rows))
     : base.lockscreen.items;
@@ -307,7 +325,16 @@ export function normalizeConfig(raw: Partial<WidfullConfig> | null | undefined):
       radiusDp: clampInt(raw.udfpsCutout?.radiusDp ?? base.udfpsCutout.radiusDp, 20, 80),
       ...(isSpot(raw.udfpsCutout?.sensor) ? { sensor: raw.udfpsCutout.sensor } : {}),
     },
-    lockscreen: { columns, rows, items },
+    lockscreen: {
+      columns,
+      rows,
+      gap: atLeast(lockRaw.gap ?? base.lockscreen.gap, 0),
+      cornerRadius: atLeast(lockRaw.cornerRadius ?? base.lockscreen.cornerRadius, 0),
+      paddingSide: atLeast(lockRaw.paddingSide ?? base.lockscreen.paddingSide, 0),
+      paddingTop: atLeast(lockRaw.paddingTop ?? base.lockscreen.paddingTop, 0),
+      paddingBottom: atLeast(lockRaw.paddingBottom ?? base.lockscreen.paddingBottom, 0),
+      items,
+    },
     shade: raw.shade ?? base.shade,
     launcher: raw.launcher ?? base.launcher,
   };

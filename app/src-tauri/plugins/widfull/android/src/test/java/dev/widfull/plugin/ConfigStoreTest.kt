@@ -266,6 +266,16 @@ class ConfigStoreTest {
     }
 
     @Test
+    fun keepsTheLengthsOfTheGridAndHasNoUpperLimits() {
+        val old = ConfigStore.parse("""{"lockscreen":{"columns":4,"rows":8,"items":[]}}""").lockscreen
+        assertEquals(SurfaceLayout(), old)
+
+        val layout = SurfaceLayout(12, 30, emptyList(), 0, 0, 0, 300, 0)
+        val written = ConfigStore.toJson(WidfullConfig(lockscreen = layout)).toString()
+        assertEquals(layout, ConfigStore.parse(written).lockscreen)
+    }
+
+    @Test
     fun defaultsToOpaqueBackdropAndDismissEnabled() {
         val cfg = WidfullConfig()
         assertEquals(100, cfg.backgroundDim)

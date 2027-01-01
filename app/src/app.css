@@ -14,89 +14,226 @@
   vertical-align: middle;
 }
 
-.lock-preview-wrap {
+.stepper-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.stepper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.stepper-controls {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.stepper-controls .btn {
+  width: 32px;
+  padding: 0;
+  flex: none;
+  touch-action: manipulation;
+}
+.stepper-value {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+  text-align: center;
+}
+
+/* The preview, and the buttons for its columns beside it */
+.grid-stage {
   display: flex;
   justify-content: center;
+  align-items: center;
+  gap: var(--space-4);
+}
+.grid-lines {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+.grid-lines .btn {
+  touch-action: manipulation;
+}
+.grid-lines-side {
+  flex-direction: column;
+  width: 48px;
+  flex: none;
+}
+.grid-lines-side .btn {
+  width: 48px;
+  height: 44px;
+  padding: 0;
+}
+.grid-lines-bottom {
+  /* Under the preview rather than under the preview and the side buttons together */
+  padding-right: 56px;
+  /* Room for the bottom corners, which reach out of the preview */
+  margin-top: var(--space-6);
+}
+
+.lock-frame {
+  position: relative;
+  flex: none;
 }
 .lock-preview {
-  position: relative;
-  width: 100%;
-  max-width: 340px;
-  aspect-ratio: 9 / 19.5;
+  position: absolute;
+  inset: 0;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
   background: var(--bg);
-  padding: var(--space-7) var(--space-6);
-  display: grid;
-  gap: var(--space-3);
+  /* Not a border, which would move what is placed inside it */
+  box-shadow: 0 0 0 1px var(--border);
   overflow: hidden;
 }
+.lock-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--text-muted);
+}
+.lock-home {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--border-hover);
+}
 .lock-cell-guide {
+  position: absolute;
   border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: transparent;
   cursor: pointer;
   padding: 0;
+  touch-action: manipulation;
 }
 .lock-cell-guide:hover {
   border-color: var(--border-hover);
   background: var(--surface);
 }
 .lock-tile {
-  position: relative;
+  position: absolute;
   z-index: 2;
-  border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  padding: var(--space-3) var(--space-4);
+  font: inherit;
+  padding: 0.4em;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  gap: 0.15em;
+  line-height: var(--lh-tight);
   text-align: center;
   cursor: pointer;
   overflow: hidden;
-  min-width: 0;
-  min-height: 0;
+  touch-action: manipulation;
 }
 .lock-tile-plain {
-  background: var(--bg);
-  border-color: var(--bg);
-}
-.lock-tile-plain:hover {
-  border-color: var(--border);
-  background: var(--surface);
+  background: transparent;
+  border-color: transparent;
 }
 .lock-tile:hover {
   border-color: var(--border-hover);
 }
 .lock-tile-selected {
-  outline: 2px solid var(--accent);
+  /* A drag on it moves it instead of scrolling the page */
+  touch-action: none;
+  z-index: 4;
   border-color: var(--accent);
-  background: var(--surface-2);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.lock-tile-plain.lock-tile-selected {
+  background: var(--accent-soft);
+}
+.lock-tile-moving {
+  z-index: 5;
+  opacity: 0.85;
+  box-shadow: 0 0 0 2px var(--accent), var(--shadow);
+}
+.lock-tile-taken {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px var(--danger);
+}
+.lock-drop {
+  position: absolute;
+  z-index: 1;
+  border: 2px dashed var(--accent);
+  background: var(--accent-soft);
+}
+.lock-drop-taken {
+  border-color: var(--danger);
+  background: var(--danger-soft);
 }
 .lock-tile-clock {
-  font-size: var(--fs-2xl);
+  font-size: 3.3em;
   font-weight: var(--fw-bold);
-  letter-spacing: 0.02em;
+}
+.lock-tile-date {
+  font-size: 1.07em;
+  color: var(--text-muted);
 }
 .lock-tile-sub {
-  font-size: var(--fs-sm);
+  font-size: 0.8em;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
 }
-.lock-tile-badge {
-  font-size: var(--fs-xs);
-  padding: 1px var(--space-3);
+/* The dot is at the item's corner, and what takes the touch reaches outward so that a small item can still be dragged */
+.lock-corner {
+  position: absolute;
+  z-index: 6;
+  width: 32px;
+  height: 32px;
+  touch-action: none;
+}
+.lock-corner::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
   border-radius: var(--radius-pill);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
+  border: 2px solid var(--bg);
+  background: var(--accent);
+}
+.lock-corner-tl {
+  margin: -22px 0 0 -22px;
+}
+.lock-corner-tr {
+  margin: -22px 0 0 -10px;
+}
+.lock-corner-bl {
+  margin: -10px 0 0 -22px;
+}
+.lock-corner-br {
+  margin: -10px 0 0 -10px;
+}
+.lock-corner-tl::after {
+  left: 15px;
+  top: 15px;
+}
+.lock-corner-tr::after {
+  left: 3px;
+  top: 15px;
+}
+.lock-corner-bl::after {
+  left: 15px;
+  top: 3px;
+}
+.lock-corner-br::after {
+  left: 3px;
+  top: 3px;
 }
 .udfps-ring {
   position: absolute;
@@ -144,9 +281,4 @@
 .app-pick-btn.selected {
   border-color: var(--accent);
   background: var(--surface-2);
-}
-.grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
 }

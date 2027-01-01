@@ -46,13 +46,18 @@ data class LockItem(
     val appWidgetId: Int = -1,
     val widgetProvider: String = "",
     val clockFormat: String = "24h",
-    val maxNotifications: Int = 4,
 )
 
 data class SurfaceLayout(
     val columns: Int = 4,
     val rows: Int = 8,
     val items: List<LockItem> = emptyList(),
+    /** In dp, as are the lengths below: between items */
+    val gap: Int = 8,
+    val cornerRadius: Int = 14,
+    val paddingSide: Int = 20,
+    val paddingTop: Int = 52,
+    val paddingBottom: Int = 40,
 )
 
 data class WidfullConfig(
@@ -81,7 +86,7 @@ fun defaultLockscreenLayout(): SurfaceLayout = SurfaceLayout(
     rows = 8,
     items = listOf(
         LockItem("clock-1", "clock", "時計", 0, 0, 4, 2, clockFormat = "24h"),
-        LockItem("notifs-1", "notifications", "通知", 0, 2, 4, 3, maxNotifications = 4),
+        LockItem("notifs-1", "notifications", "通知", 0, 2, 4, 3),
         LockItem("dismiss-1", "dismiss", "閉じる", 1, 5, 2, 1),
         LockItem("fingerprint-1", "fingerprint", "指紋", 1, 6, 2, 1),
         LockItem("action-flashlight", "action", "ライト", 0, 7, 1, 1, actionId = "flashlight"),
@@ -373,8 +378,8 @@ object ConfigStore {
     }
 
     private fun parseSurface(obj: JSONObject): SurfaceLayout {
-        val cols = obj.optInt("columns", 4).coerceIn(2, 8)
-        val rows = obj.optInt("rows", 8).coerceIn(4, 14)
+        val cols = obj.optInt("columns", 4).coerceAtLeast(1)
+        val rows = obj.optInt("rows", 8).coerceAtLeast(1)
         val arr = obj.optJSONArray("items") ?: return defaultLockscreenLayout()
         val items = ArrayList<LockItem>(arr.length())
         for (i in 0 until arr.length()) {
@@ -400,11 +405,21 @@ object ConfigStore {
                     appWidgetId = if (it.has("appWidgetId") && !it.isNull("appWidgetId")) it.optInt("appWidgetId", -1) else -1,
                     widgetProvider = it.optString("widgetProvider", ""),
                     clockFormat = it.optString("clockFormat", "24h"),
-                    maxNotifications = it.optInt("maxNotifications", 4).coerceIn(1, 10),
                 ),
             )
         }
-        return SurfaceLayout(cols, rows, items)
+        val default = SurfaceLayout()
+        fun length(key: String, missing: Int) = obj.optInt(key, missing).coerceAtLeast(0)
+        return SurfaceLayout(
+            columns = cols,
+            rows = rows,
+            items = items,
+            gap = length("gap", default.gap),
+            cornerRadius = length("cornerRadius", default.cornerRadius),
+            paddingSide = length("paddingSide", default.paddingSide),
+            paddingTop = length("paddingTop", default.paddingTop),
+            paddingBottom = length("paddingBottom", default.paddingBottom),
+        )
     }
 
     /** Older versions saved the kind's default name, which had a note about the lock, as the item's name. */
@@ -452,7 +467,6 @@ object ConfigStore {
                 .put("colSpan", it.colSpan)
                 .put("rowSpan", it.rowSpan)
                 .put("clockFormat", it.clockFormat)
-                .put("maxNotifications", it.maxNotifications)
             if (it.packageName.isNotEmpty()) itemObj.put("packageName", it.packageName)
             if (it.activityName.isNotEmpty()) itemObj.put("activityName", it.activityName)
             if (it.actionId.isNotEmpty()) itemObj.put("actionId", it.actionId)
@@ -464,6 +478,11 @@ object ConfigStore {
         return JSONObject()
             .put("columns", layout.columns)
             .put("rows", layout.rows)
+            .put("gap", layout.gap)
+            .put("cornerRadius", layout.cornerRadius)
+            .put("paddingSide", layout.paddingSide)
+            .put("paddingTop", layout.paddingTop)
+            .put("paddingBottom", layout.paddingBottom)
             .put("items", arr)
     }
 }

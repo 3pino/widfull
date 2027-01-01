@@ -9,7 +9,7 @@ links = "tauri-plugin-widfull"
 
 [dependencies]
 tauri = { version = "2", features = [] }
-app-paths = { git = "https://github.com/3pino/tauri-kit", tag = "v0.25.4" }
+app-paths = { git = "https://github.com/3pino/tauri-kit", tag = "v0.25.5" }
 
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }

@@ -17,12 +17,12 @@ import android.widget.TextView
 
 object LockScreenViewBuilder {
     // Solid opaque surfaces aligned with @3pino/design-system (hue 215 dark theme).
-    private val BG_SURFACE = Color.rgb(28, 33, 42)
-    private val BG_SURFACE_ALT = Color.rgb(38, 45, 57)
+    val BG_SURFACE = Color.rgb(28, 33, 42)
+    val BG_SURFACE_ALT = Color.rgb(38, 45, 57)
     private val BORDER_COLOR = Color.rgb(58, 67, 82)
-    private val TEXT_PRIMARY = Color.rgb(236, 240, 246)
-    private val TEXT_MUTED = Color.rgb(160, 171, 189)
-    private val ACCENT_COLOR = Color.rgb(112, 169, 255)
+    val TEXT_PRIMARY = Color.rgb(236, 240, 246)
+    val TEXT_MUTED = Color.rgb(160, 171, 189)
+    val ACCENT_COLOR = Color.rgb(112, 169, 255)
 
     fun dp(ctx: Context, value: Int): Int {
         return TypedValue.applyDimension(
@@ -39,33 +39,19 @@ object LockScreenViewBuilder {
         onClosePreview: (() -> Unit)? = null,
     ): FrameLayout {
         val dm = ctx.resources.displayMetrics
-        val widthPx = dm.widthPixels
-        val heightPx = dm.heightPixels
         val root = FrameLayout(ctx).apply {
             val alpha = (config.backgroundDim * 255 / 100).coerceIn(0, 255)
             setBackgroundColor(Color.argb(alpha, 10, 12, 16))
         }
 
-        val padH = dp(ctx, 16)
-        val padTop = dp(ctx, 48)
-        val padBottom = dp(ctx, 36)
-        val gridW = (widthPx - padH * 2).coerceAtLeast(100)
-        val gridH = (heightPx - padTop - padBottom).coerceAtLeast(200)
-        val cols = config.lockscreen.columns.coerceAtLeast(1)
-        val rows = config.lockscreen.rows.coerceAtLeast(1)
-        val cellW = gridW / cols
-        val cellH = gridH / rows
-        val gap = dp(ctx, 8)
-
+        val radius = dp(ctx, config.lockscreen.cornerRadius)
         for (item in config.lockscreen.items) {
-            val itemW = (cellW * item.colSpan - gap).coerceAtLeast(dp(ctx, 40))
-            val itemH = (cellH * item.rowSpan - gap).coerceAtLeast(dp(ctx, 40))
-            val left = padH + cellW * item.col + gap / 2
-            val top = padTop + cellH * item.row + gap / 2
-            val view = buildItemView(ctx, item, itemW, itemH, isPreview = isPreview)
-            val lp = FrameLayout.LayoutParams(itemW, itemH).apply {
-                leftMargin = left
-                topMargin = top
+            val at = config.lockscreen.place(item, dm.widthPixels, dm.heightPixels, dm.density)
+            val view = buildItemView(ctx, item, at.width, at.height, radius, isPreview = isPreview)
+            val height = if (item.kind == "notifications") ViewGroup.LayoutParams.WRAP_CONTENT else at.height
+            val lp = FrameLayout.LayoutParams(at.width, height).apply {
+                leftMargin = at.x
+                topMargin = at.y
             }
             root.addView(view, lp)
         }
@@ -98,8 +84,12 @@ object LockScreenViewBuilder {
         item: LockItem,
         widthPx: Int,
         heightPx: Int,
+        radiusPx: Int,
         isPreview: Boolean = false,
     ): View {
+        // The list has no card of its own, and is only as high as its cards
+        if (item.kind == "notifications") return NotificationListView(ctx, heightPx, radiusPx, isPreview)
+
         val density = ctx.resources.displayMetrics.density.coerceAtLeast(1f)
         val widthDp = (widthPx / density).toInt()
         val heightDp = (heightPx / density).toInt()
@@ -116,7 +106,7 @@ object LockScreenViewBuilder {
                         return handled
                     }
                 }
-                frame.background = solidCard(BG_SURFACE, BORDER_COLOR, dp(ctx, 14))
+                frame.background = solidCard(BG_SURFACE, BORDER_COLOR, radiusPx)
                 frame.addView(
                     hostView,
                     FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
@@ -132,7 +122,7 @@ object LockScreenViewBuilder {
             setPadding(pad, pad, pad, pad)
             if (item.kind != "clock" && item.kind != "fingerprint") {
                 val fill = if (item.kind == "dismiss") BG_SURFACE_ALT else BG_SURFACE
-                background = solidCard(fill, BORDER_COLOR, dp(ctx, 14))
+                background = solidCard(fill, BORDER_COLOR, radiusPx)
             }
         }
 
@@ -155,43 +145,6 @@ object LockScreenViewBuilder {
                 }
                 container.addView(timeClock)
                 container.addView(dateClock)
-            }
-
-            "notifications" -> {
-                container.gravity = Gravity.TOP or Gravity.START
-                val header = TextView(ctx).apply {
-                    text = item.label.ifBlank { "通知" }
-                    setTextColor(TEXT_MUTED)
-                    textSize = 12f
-                    typeface = Typeface.DEFAULT_BOLD
-                }
-                container.addView(header)
-                val notifs = WidfullNotificationListener.currentNotifications(ctx, item.maxNotifications)
-                if (notifs.isEmpty()) {
-                    val empty = TextView(ctx).apply {
-                        text = if (WidfullNotificationListener.isEnabled(ctx)) {
-                            "通知はありません"
-                        } else {
-                            "通知アクセスを許可すると表示されます"
-                        }
-                        setTextColor(TEXT_MUTED)
-                        textSize = 13f
-                        setPadding(0, dp(ctx, 6), 0, 0)
-                    }
-                    container.addView(empty)
-                } else {
-                    for (n in notifs) {
-                        val row = TextView(ctx).apply {
-                            text = if (n.text.isNotBlank()) "${n.title}: ${n.text}" else n.title
-                            setTextColor(TEXT_PRIMARY)
-                            textSize = 13f
-                            maxLines = 1
-                            ellipsize = TextUtils.TruncateAt.END
-                            setPadding(0, dp(ctx, 5), 0, 0)
-                        }
-                        container.addView(row)
-                    }
-                }
             }
 
             "fingerprint" -> {
@@ -254,7 +207,7 @@ object LockScreenViewBuilder {
             }
         }
 
-        if (item.kind != "clock" && item.kind != "notifications") {
+        if (item.kind != "clock") {
             container.setOnClickListener {
                 ActionExecutor.handleLockItemTap(ctx, item, isPreview = isPreview)
             }

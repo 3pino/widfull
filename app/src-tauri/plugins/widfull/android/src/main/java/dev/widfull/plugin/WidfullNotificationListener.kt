@@ -1,21 +1,17 @@
 package dev.widfull.plugin
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import java.util.concurrent.CopyOnWriteArraySet
 
-data class NotifSummary(
-    val key: String,
-    val packageName: String,
-    val appLabel: String,
-    val title: String,
-    val text: String,
-    val postTime: Long,
-)
+/** A notification in the system's list, with what the user set for it. */
+data class ActiveNotification(val sbn: StatusBarNotification, val userVisibility: Int, val silent: Boolean)
 
 class WidfullNotificationListener : NotificationListenerService() {
     companion object {
@@ -43,38 +39,41 @@ class WidfullNotificationListener : NotificationListenerService() {
             }
         }
 
-        fun currentNotifications(ctx: Context, limit: Int): List<NotifSummary> {
+        /** In the system's order, without the minimized ones, which its lock screen leaves out. */
+        fun active(): List<ActiveNotification> {
             val svc = instance ?: return emptyList()
-            val active = runCatching { svc.activeNotifications }.getOrNull() ?: return emptyList()
-            val pm = ctx.packageManager
-            return active
-                .asSequence()
-                .filter { sbn ->
-                    val flags = sbn.notification.flags
-                    (flags and Notification.FLAG_GROUP_SUMMARY) == 0
+            val list = runCatching { svc.activeNotifications }.getOrNull() ?: return emptyList()
+            val rankings = svc.currentRanking
+            val ranking = NotificationListenerService.Ranking()
+            return list
+                .mapNotNull { sbn ->
+                    val ranked = rankings.getRanking(sbn.key, ranking)
+                    if (ranked && ranking.importance <= NotificationManager.IMPORTANCE_MIN) return@mapNotNull null
+                    val ofChannel = if (ranked) ranking.channel?.lockscreenVisibility else null
+                    // What the user set for the whole app, else for the channel
+                    val ofApp = if (ranked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        ranking.lockscreenVisibilityOverride
+                    } else {
+                        NotificationListenerService.Ranking.VISIBILITY_NO_OVERRIDE
+                    }
+                    val visibility = if (ofApp != NotificationListenerService.Ranking.VISIBILITY_NO_OVERRIDE) {
+                        ofApp
+                    } else {
+                        ofChannel ?: ofApp
+                    }
+                    val silent = ranked && ranking.importance < NotificationManager.IMPORTANCE_DEFAULT
+                    (if (ranked) ranking.rank else Int.MAX_VALUE) to ActiveNotification(sbn, visibility, silent)
                 }
-                .sortedByDescending { it.postTime }
-                .take(limit)
-                .map { sbn -> toSummary(pm, sbn) }
-                .toList()
+                .sortedBy { it.first }
+                .map { it.second }
         }
 
-        private fun toSummary(pm: android.content.pm.PackageManager, sbn: StatusBarNotification): NotifSummary {
-            val extras = sbn.notification.extras
-            val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-            val text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
-            val appLabel = runCatching {
-                val info = pm.getApplicationInfo(sbn.packageName, 0)
-                pm.getApplicationLabel(info).toString()
-            }.getOrDefault(sbn.packageName)
-            return NotifSummary(
-                key = sbn.key,
-                packageName = sbn.packageName,
-                appLabel = appLabel,
-                title = title.ifBlank { appLabel },
-                text = text,
-                postTime = sbn.postTime,
-            )
+        fun find(key: String): StatusBarNotification? =
+            runCatching { instance?.activeNotifications }.getOrNull()?.firstOrNull { it.key == key }
+
+        fun dismiss(keys: List<String>) {
+            runCatching { instance?.cancelNotifications(keys.toTypedArray()) }
+                .onFailure { logDiagWarning("notif-listener", "cannot dismiss", it) }
         }
     }
 
