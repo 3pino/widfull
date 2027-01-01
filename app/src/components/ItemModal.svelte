@@ -4,6 +4,7 @@
   import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import Modal from '@3pino/ui-kit-web/Modal.svelte';
   import TextInput from '@3pino/ui-kit-web/TextInput.svelte';
+  import type { Area } from '../lib/grid';
   import { native } from '../lib/native';
   import { store } from '../lib/store.svelte';
   import {
@@ -20,6 +21,7 @@
 
   let {
     initial,
+    area,
     columns,
     rows,
     onclose,
@@ -27,6 +29,8 @@
     ondelete,
   }: {
     initial: LockItem | null;
+    /** The cells the item takes, which the preview changes. */
+    area: Area;
     columns: number;
     rows: number;
     onclose: () => void;
@@ -38,10 +42,6 @@
   const isNew = init === null;
   let kind = $state<LockItemKind>(init?.kind ?? 'app');
   let label = $state(init?.label ?? KIND_LABELS[init?.kind ?? 'app']);
-  let col = $state(String(init?.col ?? 0));
-  let row = $state(String(init?.row ?? 0));
-  let colSpan = $state(String(init?.colSpan ?? 1));
-  let rowSpan = $state(String(init?.rowSpan ?? 1));
   let packageName = $state(init?.packageName ?? '');
   let activityName = $state(init?.activityName ?? '');
   let actionId = $state<ActionId>(init?.actionId ?? 'flashlight');
@@ -121,10 +121,10 @@
         id: initial?.id ?? createItemId(kind),
         kind,
         label,
-        col: Number(col),
-        row: Number(row),
-        colSpan: Number(colSpan),
-        rowSpan: Number(rowSpan),
+        col: area.col,
+        row: area.row,
+        colSpan: area.colSpan,
+        rowSpan: area.rowSpan,
         packageName: kind === 'app' ? packageName.trim() : undefined,
         activityName: kind === 'app' ? activityName.trim() : undefined,
         actionId: kind === 'action' ? actionId : undefined,
@@ -219,25 +219,6 @@
       </div>
     </div>
   {/if}
-
-  <div class="grid-2">
-    <div class="field">
-      <label class="small muted" for="item-col">列 (0..{columns - 1})</label>
-      <TextInput id="item-col" bind:value={col} inputmode="numeric" />
-    </div>
-    <div class="field">
-      <label class="small muted" for="item-row">行 (0..{rows - 1})</label>
-      <TextInput id="item-row" bind:value={row} inputmode="numeric" />
-    </div>
-    <div class="field">
-      <label class="small muted" for="item-cspan">横幅 (1..{columns})</label>
-      <TextInput id="item-cspan" bind:value={colSpan} inputmode="numeric" />
-    </div>
-    <div class="field">
-      <label class="small muted" for="item-rspan">縦幅 (1..{rows})</label>
-      <TextInput id="item-rspan" bind:value={rowSpan} inputmode="numeric" />
-    </div>
-  </div>
 
   <div class="row">
     {#if !isNew && ondelete && initial}

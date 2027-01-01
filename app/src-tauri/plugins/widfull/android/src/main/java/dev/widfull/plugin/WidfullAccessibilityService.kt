@@ -242,8 +242,6 @@ class WidfullAccessibilityService : AccessibilityService() {
         removeOverlay()
 
         val dm = resources.displayMetrics
-        val widthPx = dm.widthPixels
-        val heightPx = dm.heightPixels
 
         // Where the sensor is: items there pass touches. Once it is registered, nothing is drawn over it either
         val sensor = if (cfg.udfpsCutout.enabled) cfg.udfpsCutout.circle(this) else null
@@ -269,22 +267,9 @@ class WidfullAccessibilityService : AccessibilityService() {
             .onFailure { logDiagWarning("accessibility", "failed to add backdrop overlay", it) }
 
         // A window per item, so that touches outside the items go through to what is underneath.
-        val padH = LockScreenViewBuilder.dp(this, 16)
-        val padTop = LockScreenViewBuilder.dp(this, 48)
-        val padBottom = LockScreenViewBuilder.dp(this, 36)
-        val gridW = (widthPx - padH * 2).coerceAtLeast(100)
-        val gridH = (heightPx - padTop - padBottom).coerceAtLeast(200)
-        val cols = cfg.lockscreen.columns.coerceAtLeast(1)
-        val rows = cfg.lockscreen.rows.coerceAtLeast(1)
-        val cellW = gridW / cols
-        val cellH = gridH / rows
-        val gap = LockScreenViewBuilder.dp(this, 8)
-
+        val radius = LockScreenViewBuilder.dp(this, cfg.lockscreen.cornerRadius)
         for (item in cfg.lockscreen.items) {
-            val itemW = (cellW * item.colSpan - gap).coerceAtLeast(LockScreenViewBuilder.dp(this, 40))
-            val itemH = (cellH * item.rowSpan - gap).coerceAtLeast(LockScreenViewBuilder.dp(this, 40))
-            val x = padH + cellW * item.col + gap / 2
-            val y = padTop + cellH * item.row + gap / 2
+            val (x, y, itemW, itemH) = cfg.lockscreen.place(item, dm.widthPixels, dm.heightPixels, dm.density)
 
             val touchesSensor = sensor?.touches(x, y, itemW, itemH) == true
             val touchable = item.kind != "clock" &&
@@ -298,7 +283,7 @@ class WidfullAccessibilityService : AccessibilityService() {
                 logLockScreen(LockScreenLog.taken(item.kind, event.rawX, event.rawY, sensor))
             }.apply {
                 addView(
-                    LockScreenViewBuilder.buildItemView(this@WidfullAccessibilityService, item, itemW, itemH),
+                    LockScreenViewBuilder.buildItemView(this@WidfullAccessibilityService, item, itemW, itemH, radius),
                     FrameLayout.LayoutParams(itemW, itemH),
                 )
             }

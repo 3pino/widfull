@@ -39,33 +39,18 @@ object LockScreenViewBuilder {
         onClosePreview: (() -> Unit)? = null,
     ): FrameLayout {
         val dm = ctx.resources.displayMetrics
-        val widthPx = dm.widthPixels
-        val heightPx = dm.heightPixels
         val root = FrameLayout(ctx).apply {
             val alpha = (config.backgroundDim * 255 / 100).coerceIn(0, 255)
             setBackgroundColor(Color.argb(alpha, 10, 12, 16))
         }
 
-        val padH = dp(ctx, 16)
-        val padTop = dp(ctx, 48)
-        val padBottom = dp(ctx, 36)
-        val gridW = (widthPx - padH * 2).coerceAtLeast(100)
-        val gridH = (heightPx - padTop - padBottom).coerceAtLeast(200)
-        val cols = config.lockscreen.columns.coerceAtLeast(1)
-        val rows = config.lockscreen.rows.coerceAtLeast(1)
-        val cellW = gridW / cols
-        val cellH = gridH / rows
-        val gap = dp(ctx, 8)
-
+        val radius = dp(ctx, config.lockscreen.cornerRadius)
         for (item in config.lockscreen.items) {
-            val itemW = (cellW * item.colSpan - gap).coerceAtLeast(dp(ctx, 40))
-            val itemH = (cellH * item.rowSpan - gap).coerceAtLeast(dp(ctx, 40))
-            val left = padH + cellW * item.col + gap / 2
-            val top = padTop + cellH * item.row + gap / 2
-            val view = buildItemView(ctx, item, itemW, itemH, isPreview = isPreview)
-            val lp = FrameLayout.LayoutParams(itemW, itemH).apply {
-                leftMargin = left
-                topMargin = top
+            val at = config.lockscreen.place(item, dm.widthPixels, dm.heightPixels, dm.density)
+            val view = buildItemView(ctx, item, at.width, at.height, radius, isPreview = isPreview)
+            val lp = FrameLayout.LayoutParams(at.width, at.height).apply {
+                leftMargin = at.x
+                topMargin = at.y
             }
             root.addView(view, lp)
         }
@@ -98,6 +83,7 @@ object LockScreenViewBuilder {
         item: LockItem,
         widthPx: Int,
         heightPx: Int,
+        radiusPx: Int,
         isPreview: Boolean = false,
     ): View {
         val density = ctx.resources.displayMetrics.density.coerceAtLeast(1f)
@@ -116,7 +102,7 @@ object LockScreenViewBuilder {
                         return handled
                     }
                 }
-                frame.background = solidCard(BG_SURFACE, BORDER_COLOR, dp(ctx, 14))
+                frame.background = solidCard(BG_SURFACE, BORDER_COLOR, radiusPx)
                 frame.addView(
                     hostView,
                     FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
@@ -132,7 +118,7 @@ object LockScreenViewBuilder {
             setPadding(pad, pad, pad, pad)
             if (item.kind != "clock" && item.kind != "fingerprint") {
                 val fill = if (item.kind == "dismiss") BG_SURFACE_ALT else BG_SURFACE
-                background = solidCard(fill, BORDER_COLOR, dp(ctx, 14))
+                background = solidCard(fill, BORDER_COLOR, radiusPx)
             }
         }
 

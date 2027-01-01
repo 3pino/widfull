@@ -6,25 +6,42 @@
   import SettingRow from '@3pino/ui-kit-web/SettingRow.svelte';
   import Slider from '@3pino/ui-kit-web/Slider.svelte';
   import Toggle from '@3pino/ui-kit-web/Toggle.svelte';
+  import { applyChange, firstFreeCell, mergeChange, type Area, type LayoutChange } from '../lib/grid';
   import { native } from '../lib/native';
   import { store } from '../lib/store.svelte';
-  import { createDefaultConfig, KIND_LABELS, type LockItem, type WidfullConfig } from '../lib/types';
+  import { createDefaultConfig, type LockItem, type WidfullConfig } from '../lib/types';
   import { errorText, ui } from '../lib/ui.svelte';
+  import GridEditor from './GridEditor.svelte';
   import ItemModal from './ItemModal.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
 
-  let editing = $state<LockItem | null | undefined>(undefined);
+  /** The item in the editing dialog (null: a new one), and the cells it takes */
+  let editing = $state<{ item: LockItem | null; area: Area } | null>(null);
 
-  const lock = $derived(store.config.lockscreen);
-  const cells = $derived.by(() => {
-    const out: { col: number; row: number }[] = [];
-    for (let r = 0; r < lock.rows; r++) {
-      for (let c = 0; c < lock.columns; c++) {
-        out.push({ col: c, row: r });
-      }
+  /** What the screen shows already and is still being saved */
+  let pending = $state.raw<LayoutChange | null>(null);
+  let saving = false;
+
+  const lock = $derived(pending ? applyChange(store.config.lockscreen, pending) : store.config.lockscreen);
+  const free = $derived(firstFreeCell(lock));
+  // The lock screen is drawn on the whole screen, which this is in its portrait orientation
+  const screen = {
+    width: Math.min(window.screen.width, window.screen.height),
+    height: Math.max(window.screen.width, window.screen.height),
+  };
+
+  async function changeLayout(change: LayoutChange) {
+    pending = mergeChange(pending, change);
+    // One save at a time: a held button changes the layout faster than it is saved
+    if (saving) return;
+    saving = true;
+    while (pending) {
+      const sending: LayoutChange = pending;
+      const saved = await updateConfig((config) => ({ ...config, lockscreen: applyChange(config.lockscreen, sending) }));
+      if (!saved || pending === sending) pending = null;
     }
-    return out;
-  });
+    saving = false;
+  }
 
   async function updateConfig(change: (config: WidfullConfig) => WidfullConfig) {
     try {
@@ -43,7 +60,7 @@
         : [...current, item];
       return { ...config, lockscreen: { ...config.lockscreen, items } };
     });
-    editing = undefined;
+    editing = null;
     if (saved) ui.toast('配置を保存しました');
   }
 
@@ -58,7 +75,7 @@
         items: config.lockscreen.items.filter((x) => x.id !== item.id),
       },
     }));
-    editing = undefined;
+    editing = null;
     if (saved) ui.toast('アイテムを削除しました');
   }
 
@@ -88,81 +105,26 @@
   }
 
   function addAtCell(col: number, row: number) {
-    editing = {
-      id: `draft-${Date.now().toString(36)}`,
-      kind: 'app',
-      label: KIND_LABELS.app,
-      col,
-      row,
-      colSpan: 1,
-      rowSpan: 1,
-    };
+    editing = { item: null, area: { col, row, colSpan: 1, rowSpan: 1 } };
   }
 </script>
 
 <Page title="ロック画面" header={false}>
   <Section title="レイアウト">
     <div class="row">
-      <p class="small muted grow">タップして編集、空いているマスをタップして追加</p>
+      <p class="small muted grow">タップで編集・追加、長押しで移動</p>
       <Button icon={RotateCcw} onclick={resetDefaults}>初期化</Button>
-      <Button variant="primary" icon={Plus} onclick={() => (editing = null)}>追加</Button>
+      <Button variant="primary" icon={Plus} disabled={!free} onclick={() => free && addAtCell(free.col, free.row)}>追加</Button>
     </div>
 
-    <div class="lock-preview-wrap">
-      <div
-        class="lock-preview"
-        style:grid-template-columns="repeat({lock.columns}, minmax(0, 1fr))"
-        style:grid-template-rows="repeat({lock.rows}, minmax(0, 1fr))"
-      >
-        {#each cells as cell (`${cell.col}-${cell.row}`)}
-          <button
-            type="button"
-            class="lock-cell-guide"
-            style:grid-column={cell.col + 1}
-            style:grid-row={cell.row + 1}
-            aria-label="セル {cell.col},{cell.row} に追加"
-            onclick={() => addAtCell(cell.col, cell.row)}
-          ></button>
-        {/each}
-
-        {#each lock.items as item (item.id)}
-          <button
-            type="button"
-            class="lock-tile"
-            class:lock-tile-plain={item.kind === 'clock' || item.kind === 'fingerprint'}
-            style:grid-column="{item.col + 1} / span {item.colSpan}"
-            style:grid-row="{item.row + 1} / span {item.rowSpan}"
-            onclick={() => (editing = item)}
-          >
-            {#if item.kind === 'clock'}
-              <span class="lock-tile-clock">12:34</span>
-              <span class="lock-tile-sub">12月11日 (金)</span>
-            {:else if item.kind === 'notifications'}
-              <strong>{item.label}</strong>
-              <span class="lock-tile-sub">通知リスト（最大 {item.maxNotifications ?? 4} 件）</span>
-            {:else if item.kind === 'dismiss'}
-              <strong>{item.label}</strong>
-              <span class="lock-tile-badge">通常表示</span>
-            {:else}
-              <strong>{item.label}</strong>
-              {#if item.kind === 'app_widget' && !item.appWidgetId}
-                <span class="lock-tile-badge">未選択</span>
-              {/if}
-            {/if}
-          </button>
-        {/each}
-
-        {#if store.config.udfpsCutout.enabled}
-          {@const { sensor, xPct, yPct, radiusDp } = store.config.udfpsCutout}
-          <div
-            class="udfps-ring"
-            style:left="{sensor ? sensor.x * 100 : xPct}%"
-            style:top="{sensor ? sensor.y * 100 : yPct}%"
-            style:width={sensor ? `${sensor.radius * 200}%` : `${radiusDp * 1.4}px`}
-          ></div>
-        {/if}
-      </div>
-    </div>
+    <GridEditor
+      layout={lock}
+      {screen}
+      cutout={store.config.udfpsCutout}
+      onchange={(change) => void changeLayout(change)}
+      onedit={(item) => (editing = { item, area: item })}
+      onadd={addAtCell}
+    />
   </Section>
 
   <Section title="オーバーレイの動作">
@@ -248,12 +210,13 @@
   </Section>
 </Page>
 
-{#if editing !== undefined}
+{#if editing}
   <ItemModal
-    initial={editing?.id.startsWith('draft-') ? null : editing}
+    initial={editing.item}
+    area={editing.area}
     columns={lock.columns}
     rows={lock.rows}
-    onclose={() => (editing = undefined)}
+    onclose={() => (editing = null)}
     onsave={(item) => void saveItem(item)}
     ondelete={(item) => void deleteItem(item)}
   />

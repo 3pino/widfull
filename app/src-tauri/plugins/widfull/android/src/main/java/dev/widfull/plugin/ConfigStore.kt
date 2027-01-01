@@ -53,6 +53,12 @@ data class SurfaceLayout(
     val columns: Int = 4,
     val rows: Int = 8,
     val items: List<LockItem> = emptyList(),
+    /** In dp, as are the lengths below: between items */
+    val gap: Int = 8,
+    val cornerRadius: Int = 14,
+    val paddingSide: Int = 20,
+    val paddingTop: Int = 52,
+    val paddingBottom: Int = 40,
 )
 
 data class WidfullConfig(
@@ -373,8 +379,8 @@ object ConfigStore {
     }
 
     private fun parseSurface(obj: JSONObject): SurfaceLayout {
-        val cols = obj.optInt("columns", 4).coerceIn(2, 8)
-        val rows = obj.optInt("rows", 8).coerceIn(4, 14)
+        val cols = obj.optInt("columns", 4).coerceAtLeast(1)
+        val rows = obj.optInt("rows", 8).coerceAtLeast(1)
         val arr = obj.optJSONArray("items") ?: return defaultLockscreenLayout()
         val items = ArrayList<LockItem>(arr.length())
         for (i in 0 until arr.length()) {
@@ -404,7 +410,18 @@ object ConfigStore {
                 ),
             )
         }
-        return SurfaceLayout(cols, rows, items)
+        val default = SurfaceLayout()
+        fun length(key: String, missing: Int) = obj.optInt(key, missing).coerceAtLeast(0)
+        return SurfaceLayout(
+            columns = cols,
+            rows = rows,
+            items = items,
+            gap = length("gap", default.gap),
+            cornerRadius = length("cornerRadius", default.cornerRadius),
+            paddingSide = length("paddingSide", default.paddingSide),
+            paddingTop = length("paddingTop", default.paddingTop),
+            paddingBottom = length("paddingBottom", default.paddingBottom),
+        )
     }
 
     /** Older versions saved the kind's default name, which had a note about the lock, as the item's name. */
@@ -464,6 +481,11 @@ object ConfigStore {
         return JSONObject()
             .put("columns", layout.columns)
             .put("rows", layout.rows)
+            .put("gap", layout.gap)
+            .put("cornerRadius", layout.cornerRadius)
+            .put("paddingSide", layout.paddingSide)
+            .put("paddingTop", layout.paddingTop)
+            .put("paddingBottom", layout.paddingBottom)
             .put("items", arr)
     }
 }
