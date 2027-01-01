@@ -35,6 +35,23 @@ jobs:
       - run: npm test
         working-directory: app
 
+  # Android のプラグインの Rust のうち、OS によらない部分の試験
+  rust:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+      - run: cargo clippy -p tauri-plugin-widfull --all-targets --locked -- -D warnings
+        working-directory: app/src-tauri
+      - run: cargo test -p tauri-plugin-widfull --locked
+        working-directory: app/src-tauri
+
   # Android（実機向けの arm64。デバッグ署名）と Kotlin の試験
   android:
     runs-on: ubuntu-26.04

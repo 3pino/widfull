@@ -4038,6 +4038,7 @@ name = "tauri-plugin-widfull"
 version = "0.1.0"
 dependencies = [
  "app-paths",
+ "serde_json",
  "tauri",
  "tauri-plugin",
 ]
