@@ -119,7 +119,7 @@ class ConfigStoreTest {
     }
 
     private fun widget(id: String, provider: String, appWidgetId: Int) = LockItem(
-        id, "app_widget", provider, 0, 0, 2, 2, unlockRequired = false,
+        id, "app_widget", provider, 0, 0, 2, 2,
         appWidgetId = appWidgetId, widgetProvider = provider,
     )
 
@@ -252,31 +252,17 @@ class ConfigStoreTest {
         val appItem = cfg.lockscreen.items[0]
         assertEquals(2, appItem.col)
         assertEquals(6, appItem.row)
-        assertTrue(appItem.unlockRequired)
-
-        val camItem = cfg.lockscreen.items[1]
-        assertFalse(camItem.unlockRequired)
     }
 
     @Test
-    fun asksForUnlockWhereTheKindLeavesNoChoice() {
-        val items = listOf(
-            Triple("app", "", false),
-            Triple("fingerprint", "", false),
-            Triple("app_widget", "", true),
-            Triple("action", "dismiss_overlay", true),
-            Triple("action", "flashlight", true),
-            Triple("camera", "", false),
-        ).joinToString(",") { (kind, action, saved) ->
-            """{"kind":"$kind","actionId":"$action","unlockRequired":$saved}"""
-        }
+    fun dropsTheUnlockSettingAndNotesWhichOlderVersionsSaved() {
+        val items = listOf("action" to "ライト", "camera" to "カメラ（解除なし）", "app" to "アプリ（要解除）")
+            .joinToString(",") { (kind, label) -> """{"kind":"$kind","label":"$label","unlockRequired":true}""" }
 
         val parsed = ConfigStore.parse("""{"lockscreen":{"items":[$items]}}""")
 
-        assertEquals(
-            listOf(true, true, false, false, true, false),
-            parsed.lockscreen.items.map { it.unlockRequired },
-        )
+        assertEquals(listOf("ライト", "カメラ", "アプリ"), parsed.lockscreen.items.map { it.label })
+        assertFalse(ConfigStore.toJson(parsed).toString().contains("unlockRequired"))
     }
 
     @Test

@@ -45,16 +45,8 @@ object ActionExecutor {
             dismissIfConfigured(ctx, always = false)
         }
 
-        if (item.unlockRequired) {
-            when (item.kind) {
-                "app" -> LockScreenActivity.launchUnlockAndApp(ctx, item.packageName, item.activityName)
-                "camera" -> LockScreenActivity.launchUnlockAndAction(ctx, "camera", "")
-                "action" -> LockScreenActivity.launchUnlockAndAction(ctx, item.actionId, item.shellCommand)
-                else -> LockScreenActivity.launchUnlockOnly(ctx)
-            }
-            return
-        }
-
+        // Only apps and the fingerprint icon ask for the unlock here. Where an action opens something that needs
+        // it, Android asks by itself.
         when (item.kind) {
             "camera" -> launchSecureCamera(ctx)
             "action" -> runActionAsync(ctx, item.actionId, item.shellCommand) {}

@@ -34,8 +34,6 @@ export interface LockItem {
   row: number;
   colSpan: number;
   rowSpan: number;
-  /** The user's choice only where `fixedUnlock` is null; `normalizeItem` sets it for the others. */
-  unlockRequired: boolean;
   /** Package name for `app` items. */
   packageName?: string;
   /** Optional activity class name for `app` items. */
@@ -114,6 +112,8 @@ export interface InstalledApp {
   label: string;
   packageName: string;
   activityName: string;
+  /** The launcher icon, as a base64 PNG. */
+  icon?: string;
 }
 
 export interface ActionOption {
@@ -141,9 +141,9 @@ export const ACTION_CATALOG: ActionOption[] = [
 export const KIND_LABELS: Record<LockItemKind, string> = {
   clock: '時計・日付',
   notifications: '通知リスト',
-  camera: 'カメラ（解除なし）',
+  camera: 'カメラ',
   action: 'アクション / トグル',
-  app: 'アプリ（要解除）',
+  app: 'アプリ',
   app_widget: 'Android ウィジェット',
   fingerprint: '指紋アイコン',
   dismiss: 'オーバーレイを閉じる',
@@ -165,20 +165,6 @@ export const SHIZUKU_SOURCES: { name: string; url: string; note: string }[] = [
   { name: 'Shizuku+', url: 'https://github.com/thejaustin/ShizukuPlus/releases', note: 'Drop-In 版' },
   { name: 'Porter', url: 'https://github.com/d4rken-org/porter/releases', note: 'Compatibility もインストール' },
 ];
-
-export function defaultUnlockRequired(kind: LockItemKind): boolean {
-  return kind === 'app';
-}
-
-/**
- * What a tap on the item does about the lock when there is nothing to choose, or null where the user chooses.
- * Apps and the fingerprint icon always unlock. A widget takes its own taps, and closing the overlay
- * is done before the lock is asked about. `ConfigStore.parse` has the same rule.
- */
-export function fixedUnlock(kind: LockItemKind, actionId?: ActionId): boolean | null {
-  if (kind === 'camera' || (kind === 'action' && actionId !== 'dismiss_overlay')) return null;
-  return kind === 'app' || kind === 'fingerprint';
-}
 
 export function createDefaultConfig(): WidfullConfig {
   return {
@@ -208,7 +194,6 @@ export function createDefaultConfig(): WidfullConfig {
           row: 0,
           colSpan: 4,
           rowSpan: 2,
-          unlockRequired: false,
           clockFormat: '24h',
         },
         {
@@ -219,7 +204,6 @@ export function createDefaultConfig(): WidfullConfig {
           row: 2,
           colSpan: 4,
           rowSpan: 3,
-          unlockRequired: false,
           maxNotifications: 4,
         },
         {
@@ -230,7 +214,6 @@ export function createDefaultConfig(): WidfullConfig {
           row: 5,
           colSpan: 2,
           rowSpan: 1,
-          unlockRequired: false,
         },
         {
           id: 'fingerprint-1',
@@ -240,7 +223,6 @@ export function createDefaultConfig(): WidfullConfig {
           row: 6,
           colSpan: 2,
           rowSpan: 1,
-          unlockRequired: true,
         },
         {
           id: 'action-flashlight',
@@ -250,7 +232,6 @@ export function createDefaultConfig(): WidfullConfig {
           row: 7,
           colSpan: 1,
           rowSpan: 1,
-          unlockRequired: false,
           actionId: 'flashlight',
         },
         {
@@ -261,7 +242,6 @@ export function createDefaultConfig(): WidfullConfig {
           row: 7,
           colSpan: 1,
           rowSpan: 1,
-          unlockRequired: false,
         },
       ],
     },
@@ -297,7 +277,6 @@ export function normalizeItem(item: LockItem, columns: number, rows: number): Lo
     row,
     colSpan,
     rowSpan,
-    unlockRequired: fixedUnlock(item.kind, item.actionId) ?? item.unlockRequired,
     label: item.label.trim() || KIND_LABELS[item.kind],
   };
 }

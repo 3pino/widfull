@@ -3,7 +3,12 @@ package dev.widfull.plugin
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Build
+import android.util.Base64
 import android.util.Log
 import android.view.Surface
 import androidx.activity.result.ActivityResult
@@ -16,7 +21,11 @@ import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import dev.threepino.shizuku.ShizukuShell
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
+
+/** The app list shows icons at 32dp: sharp on a 3x screen. */
+private const val ICON_PX = 96
 
 @InvokeArg
 class SetConfigArgs {
@@ -184,6 +193,7 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
                     obj.put("label", info.loadLabel(pm).toString())
                     obj.put("packageName", pkg)
                     obj.put("activityName", cls)
+                    iconPng(info, pm)?.let { obj.put("icon", it) }
                     arr.put(obj)
                 }
             val res = JSObject()
@@ -191,6 +201,18 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
             invoke.resolve(res)
         }
     }
+
+    /** The launcher icon as a base64 PNG, or null when it cannot be drawn. */
+    private fun iconPng(info: ResolveInfo, pm: PackageManager): String? = runCatching {
+        val bitmap = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
+        val icon = info.loadIcon(pm)
+        icon.setBounds(0, 0, ICON_PX, ICON_PX)
+        icon.draw(Canvas(bitmap))
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        bitmap.recycle()
+        Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }.getOrNull()
 
     @Command
     fun bindAppWidget(invoke: Invoke) {

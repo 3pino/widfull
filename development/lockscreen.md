@@ -1,6 +1,6 @@
 # ロック画面の仕組み
 
-最終更新: v0.0.7
+最終更新: v0.0.8
 
 実装は `app/src-tauri/plugins/widfull/android/`（Kotlin）、設定画面は `app/src/` にあります。
 
@@ -65,10 +65,8 @@ Android では、通常の `TYPE_APPLICATION_OVERLAY` ウィンドウはシス�
 
 | 対象 | 動作 |
 | --- | --- |
-| 解除なし（カメラ・アクション・ウィジェット・通知の確認） | ロック画面上でそのまま実行する |
-| アプリ、指紋アイコン、解除を要求する（`unlockRequired`）カメラ・アクション | `LockScreenActivity` が `requestDismissKeyguard()` を呼び、指紋や PIN の認証に成功したあとで実行する |
-
-`unlockRequired` を選べるのは、カメラと「オーバーレイを閉じる」以外のアクションです。その他のアイテムは、読み込むときに動作どおりの値にします。
+| カメラ・アクション・ウィジェット・通知の確認 | ロック画面上でそのまま実行する。解除が必要な画面は Android が扱う |
+| アプリ、指紋アイコン | `LockScreenActivity` が `requestDismissKeyguard()` を呼び、指紋や PIN の認証に成功したあとで実行する |
 
 ## 画面内指紋センサー（UDFPS）
 

@@ -96,7 +96,6 @@
       row,
       colSpan: 1,
       rowSpan: 1,
-      unlockRequired: true,
     };
   }
 </script>
@@ -146,13 +145,9 @@
               <span class="lock-tile-badge">通常表示</span>
             {:else}
               <strong>{item.label}</strong>
-              <span class="lock-tile-badge">
-                {#if item.kind === 'app_widget' && !item.appWidgetId}
-                  未選択
-                {:else}
-                  {item.unlockRequired ? '要解除' : '解除なし'}
-                {/if}
-              </span>
+              {#if item.kind === 'app_widget' && !item.appWidgetId}
+                <span class="lock-tile-badge">未選択</span>
+              {/if}
             {/if}
           </button>
         {/each}

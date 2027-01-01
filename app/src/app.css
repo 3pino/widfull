@@ -119,7 +119,6 @@
 .app-pick-btn {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
   width: 100%;
   text-align: left;
@@ -129,6 +128,18 @@
   background: var(--surface);
   color: inherit;
   cursor: pointer;
+}
+.app-pick-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.app-pick-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* Package names have no spaces to break at */
+  overflow-wrap: anywhere;
 }
 .app-pick-btn.selected {
   border-color: var(--accent);
