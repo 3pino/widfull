@@ -124,7 +124,7 @@ object ConfigStore {
         listeners.remove(listener)
     }
 
-    /** For the lock screen: never throws. An unreadable file keeps the last settings read. */
+    /** Never throws: an unreadable file keeps the last settings read. */
     fun load(ctx: Context): WidfullConfig = loadOrLast(ctx.filesDir)
 
     fun saveRawJson(ctx: Context, json: String): WidfullConfig {
@@ -182,7 +182,7 @@ object ConfigStore {
         )
     }
 
-    /** For the settings screen: throws when the file cannot be read, so the screen can say so. */
+    /** Unlike [load], throws when the file cannot be read. */
     fun loadRawJson(ctx: Context): String = toJson(read(ctx.filesDir)).toString()
 
     @Synchronized

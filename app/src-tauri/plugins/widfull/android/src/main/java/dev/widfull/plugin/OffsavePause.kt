@@ -15,9 +15,8 @@ import dev.threepino.shizuku.PermissionWatch.Watched
 import java.security.MessageDigest
 
 /**
- * Offsave's pause. While an app of Offsave's list is in front, Offsave takes Widfull's accessibility service out of the
- * settings together with its own, and puts both back when the app is left (Offsave does all of it; Widfull does not see
- * the list). Widfull is only told, so that the missing service is not reported to the user meanwhile (development/pause.md).
+ * Offsave's pause: Offsave takes Widfull's accessibility service out of the settings for a while and puts it back.
+ * Widfull is only told, so that the missing service is not reported to the user meanwhile (development/pause.md).
  */
 object OffsavePause {
     private const val PREFS = "offsave-pause"

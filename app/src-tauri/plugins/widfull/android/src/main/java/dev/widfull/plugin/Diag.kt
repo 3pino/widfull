@@ -22,7 +22,7 @@ internal fun logDiagWarning(scope: String, message: String, error: Throwable) {
     NativeLog.w(scope, "$message: ${exceptionType(error)}")
 }
 
-/** Safe to invoke from the Tauri plugin and from background services. */
+/** [init] is safe to call from any thread, any number of times. */
 object Diag {
     private const val APP_ID = "widfull"
 
