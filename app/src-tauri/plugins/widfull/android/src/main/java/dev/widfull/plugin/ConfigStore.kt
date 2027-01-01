@@ -90,23 +90,19 @@ fun defaultLockscreenLayout(): SurfaceLayout = SurfaceLayout(
     ),
 )
 
+/** The settings file was read but cannot be parsed. */
+class BrokenSettingsException(cause: Throwable) : Exception(cause)
+
 /**
  * The settings file. It lives in `filesDir/3pino-works/widfull/settings.jsonc` once the app has
  * migrated it (Rust, `plugins/widfull/src/lib.rs`), and in `filesDir/widfull-config.json` before that.
  * The services can run before the app does, so the side is read from `migration-state.json` on every
  * access and never remembered.
  *
- * The migration runs before the webview exists, so no save from the screen arrives while the files
- * are being copied, and [sync] leaves the old side alone.
- *
  * A copy is kept in the shared storage (`.3pino-works/widfull/settings.jsonc`, tauri-kit's
  * shared-settings) when the app has all-files access. Pinohub can keep that copy the same on the
- * user's devices, so this device's own values are not in it: the camera cutout is left out of the
- * copy, and the widgets' numbers are kept in `local/widgets.json` instead of the settings file.
+ * user's devices, so this device's own values are not in it.
  */
-/** The settings file was read but cannot be parsed. */
-class BrokenSettingsException(cause: Throwable) : Exception(cause)
-
 object ConfigStore {
     private const val APP_DIR = "3pino-works/widfull"
     private const val FILE_NAME = "widfull-config.json"
@@ -114,7 +110,6 @@ object ConfigStore {
     private const val MIGRATION_SCHEMA_VERSION = 1
     /** tauri-kit's record of what the file and its copy last agreed on, beside the file */
     private const val SHARED_RECORD = "local/shared-state.json"
-    /** This device's widget of each `app_widget` item */
     private const val WIDGETS = "local/widgets.json"
 
     private data class Widget(val id: Int, val provider: String)
@@ -168,7 +163,6 @@ object ConfigStore {
             if (it.status == Status.FAILED) Log.w("widfull", "cannot keep the settings copy: ${it.error}")
         }
 
-    /** What of the file is in the shared copy, and what can be taken back from it */
     internal val sharedSpec: Spec by lazy {
         Spec(
             items = listOf(
@@ -220,7 +214,6 @@ object ConfigStore {
         return parsed
     }
 
-    /** The widget of that number was removed from this device. */
     @Synchronized
     fun forgetWidget(filesDir: File, appWidgetId: Int) {
         if (!usesNewFolder(filesDir)) return
@@ -257,7 +250,7 @@ object ConfigStore {
         replaceFile(File(filesDir, "$APP_DIR/$WIDGETS"), JSONObject().put("items", items).toString())
     }
 
-    /** An item is bound only to a widget of the app it names: another device may have changed which that is. */
+    /** An item is bound only to a widget of the name it has: another device may have changed which that is. */
     private fun WidfullConfig.withWidgets(widgets: Map<String, Widget>) = copy(
         lockscreen = lockscreen.copy(
             items = lockscreen.items.map { item ->

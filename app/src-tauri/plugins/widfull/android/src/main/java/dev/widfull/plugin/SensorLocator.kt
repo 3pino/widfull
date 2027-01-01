@@ -20,7 +20,7 @@ object SensorLocator {
         val match = Regex("""udfpsBounds=(?:Rect\((-?\d+), (-?\d+) - (-?\d+), (-?\d+)\)|(null))""", RegexOption.IGNORE_CASE)
             .find(text) ?: return Dump.Unknown
         if (match.groupValues[5].isNotEmpty()) {
-            // Before the sensors are registered it is null too: only then it says nothing
+            // It is also null before the sensors are registered, so null means no sensor only after that
             return if (text.contains("allFingerprintAuthenticatorsRegistered=true")) Dump.NoSensor else Dump.Unknown
         }
         val (left, top, right, bottom) = (1..4).map { match.groupValues[it].toInt() }

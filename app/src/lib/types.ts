@@ -34,23 +34,19 @@ export interface LockItem {
   row: number;
   colSpan: number;
   rowSpan: number;
-  /** True for Pattern B (unlock via KeyguardManager before opening); false for Pattern A. */
+  /** Apps ask for unlock even when this is false. */
   unlockRequired: boolean;
   /** Package name for `app` items. */
   packageName?: string;
   /** Optional activity class name for `app` items. */
   activityName?: string;
-  /** Built-in action identifier for `action` items. */
   actionId?: ActionId;
   /** Custom shell command executed through Shizuku when `actionId === 'shizuku_cmd'`. */
   shellCommand?: string;
-  /** Bound Android AppWidget ID for `app_widget` items. */
   appWidgetId?: number;
-  /** Optional provider label for `app_widget` items. */
+  /** The widget's label, not the provider's component name. */
   widgetProvider?: string;
-  /** Clock format option (`24h` | `12h`). */
   clockFormat?: '24h' | '12h';
-  /** Maximum notification count for `notifications` items. */
   maxNotifications?: number;
 }
 
@@ -333,7 +329,6 @@ function isSpot(spot: SensorSpot | undefined): spot is SensorSpot {
   return inside(spot.x) && inside(spot.y) && Number.isFinite(spot.radius) && spot.radius > 0 && spot.radius <= 0.5;
 }
 
-/** `config` with the sensor at `sensor`. */
 export function withSensor(config: WidfullConfig, sensor: SensorSpot): WidfullConfig {
   return { ...config, udfpsCutout: { ...config.udfpsCutout, sensor } };
 }

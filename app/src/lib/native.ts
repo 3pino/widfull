@@ -83,14 +83,13 @@ export const native = {
     return normalizeConfig(JSON.parse(res.json) as Partial<WidfullConfig>);
   },
 
-  /** Where the sensor is, for settings without it: from an older version's setting or from the device. */
   async sensorSpot(): Promise<SensorSpot | null> {
     if (!isAndroid) return null;
     const res = await invoke<{ spot?: SensorSpot }>('plugin:widfull|sensor_spot');
     return res.spot ?? null;
   },
 
-  /** The screen that registers the sensor by a tap. Null when cancelled. */
+  /** Null when cancelled. */
   async pickSensorSpot(current?: SensorSpot): Promise<SensorSpot | null> {
     if (!isAndroid) return null;
     const res = await invoke<{ spot?: SensorSpot }>('plugin:widfull|pick_sensor_spot', { ...current });

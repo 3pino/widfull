@@ -12,21 +12,17 @@ import dev.threepino.diag.NativeLog
 import dev.threepino.shizuku.ShizukuShell
 import java.io.File
 
-/** Returns the root exception class name without its message, so user data cannot leak into logs. */
+/** Only a class name (the cause's, if there is one), so that user data in messages cannot leak into logs. */
 internal fun exceptionType(error: Throwable): String {
     val root = error.cause ?: error
     return root.javaClass.simpleName.ifEmpty { error.javaClass.simpleName }.ifEmpty { "Exception" }
 }
 
-/** Logs a warning to NativeLog with only the exception class name (never its message or stack). */
 internal fun logDiagWarning(scope: String, message: String, error: Throwable) {
     NativeLog.w(scope, "$message: ${exceptionType(error)}")
 }
 
-/**
- * Shared initialization and native diagnostic section registration for Widfull.
- * Safe to invoke from the Tauri plugin and from background services.
- */
+/** Safe to invoke from the Tauri plugin and from background services. */
 object Diag {
     private const val APP_ID = "widfull"
 

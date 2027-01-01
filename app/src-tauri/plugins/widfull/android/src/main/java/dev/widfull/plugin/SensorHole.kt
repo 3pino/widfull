@@ -31,7 +31,6 @@ private fun View.clipOut(canvas: Canvas, hole: Circle, location: IntArray, path:
     }
 }
 
-/** The lock screen's dimmed backdrop. */
 @SuppressLint("ViewConstructor")
 class BackdropView(context: Context, private val color: Int, private val hole: Circle?) : View(context) {
     private val location = IntArray(2)
@@ -45,7 +44,6 @@ class BackdropView(context: Context, private val color: Int, private val hole: C
     }
 }
 
-/** The window of one item: draws it with [hole] left out, and tells where a touch it takes began. */
 @SuppressLint("ViewConstructor")
 class ItemFrame(context: Context, private val hole: Circle?, private val onDown: (MotionEvent) -> Unit) :
     FrameLayout(context) {

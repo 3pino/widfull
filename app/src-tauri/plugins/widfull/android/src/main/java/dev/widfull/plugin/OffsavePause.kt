@@ -31,7 +31,6 @@ object OffsavePause {
     fun split(items: List<Watched>): Pair<List<Watched>, List<Watched>> =
         items.partition { !it.id.startsWith("accessibility:") }
 
-    /** [items] with those of [hidden] which are not among them again. */
     fun merge(items: List<Watched>, hidden: List<Watched>): List<Watched> =
         hidden.filter { h -> items.none { it.id == h.id } } + items
 
@@ -53,7 +52,6 @@ object OffsavePause {
         PermissionWatch.tellPinohub(ctx)
     }
 
-    /** Whether the installed [pkg] is signed with the certificate of SHA-256 [cert]. */
     fun signedWith(ctx: Context, pkg: String, cert: String): Boolean = runCatching {
         val pm = ctx.packageManager
         val signatures = if (Build.VERSION.SDK_INT >= 28) {

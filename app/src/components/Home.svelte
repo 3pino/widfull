@@ -23,7 +23,6 @@
   const status = $derived(store.status);
 
   let allFiles: boolean | undefined;
-  // ナビの印・通知から開いたときは、権限の行を開く
   let checks = $state<ReturnType<typeof SettingChecks>>();
   $effect(() => {
     if (!ui.permissionsRequested || !checks) return;

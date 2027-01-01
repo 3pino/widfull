@@ -32,7 +32,6 @@ object LockScreenViewBuilder {
         ).toInt()
     }
 
-    /** Builds a full-screen preview / activity view containing all configured lockscreen items. */
     fun buildFullContainer(
         ctx: Context,
         config: WidfullConfig,

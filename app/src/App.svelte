@@ -21,7 +21,6 @@
   import { errorText, ui, type Tab } from './lib/ui.svelte';
   import { updater } from './lib/updater.svelte';
 
-  // Brought back after an update: the tab and the settings sub-page
   updateRestart.tabs(ui);
   const settingsSub = () => ui.settingsSub;
   // The same getter in the background: it only reads, and nothing changes the sub-page while the app is away.
@@ -35,8 +34,8 @@
         void store.refreshStatus().catch(() => {});
       }
     };
-    // 画面に戻ったら、外で変わった設定（共有ストレージのコピー）を取り込む。壊れた設定は、保存するときに扱う
     const syncConfig = () => {
+      // 壊れた設定は、保存するときに扱う
       if (document.visibilityState === 'visible') void store.refreshConfig().catch(() => {});
     };
 
@@ -53,7 +52,7 @@
     };
   });
 
-  // 権限の不足は、ナビの印と Pinohub の通知で伝える。読み込む前の既定の設定の一覧を渡さないように、読めてから始める
+  // 読み込む前の既定の設定の一覧を渡さないように、読めてから始める
   const ready = $derived(store.loaded && store.status !== null);
   $effect(() => {
     if (!isAndroid || !ready) return;
@@ -66,8 +65,6 @@
     untrack(() => permissionState.refresh());
   });
 
-  // Viewport, zoom, context menu, external links, developer tools (Ctrl+Shift+I / F12),
-  // back (Alt+Left and Android's back), and back cancelling a confirmation.
   startAppShell({
     nav: ui,
     depthKey: 'widfullDepth',
