@@ -19,6 +19,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
+    buildFeatures {
+        aidl = true
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
@@ -39,6 +43,8 @@ dependencies {
     implementation(project(":tauri-plugin-shared-settings"))
     implementation(project(":tauri-plugin-diag"))
     implementation(project(":tauri-android"))
+    // The same version as tauri-plugin-shizuku's, which does not expose it
+    implementation("dev.rikka.shizuku:api:${versions.getProperty("shizuku")}")
     testImplementation("junit:junit:${versions.getProperty("junit")}")
     testImplementation("org.json:json:${versions.getProperty("json")}")
 }

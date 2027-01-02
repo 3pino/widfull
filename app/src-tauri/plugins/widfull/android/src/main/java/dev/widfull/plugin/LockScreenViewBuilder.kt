@@ -19,7 +19,7 @@ object LockScreenViewBuilder {
     // Solid opaque surfaces aligned with @3pino/design-system (hue 215 dark theme).
     val BG_SURFACE = Color.rgb(28, 33, 42)
     val BG_SURFACE_ALT = Color.rgb(38, 45, 57)
-    private val BORDER_COLOR = Color.rgb(58, 67, 82)
+    val BORDER_COLOR = Color.rgb(58, 67, 82)
     val TEXT_PRIMARY = Color.rgb(236, 240, 246)
     val TEXT_MUTED = Color.rgb(160, 171, 189)
     val ACCENT_COLOR = Color.rgb(112, 169, 255)
@@ -48,7 +48,7 @@ object LockScreenViewBuilder {
         for (item in config.lockscreen.items) {
             val at = config.lockscreen.place(item, dm.widthPixels, dm.heightPixels, dm.density)
             val view = buildItemView(ctx, item, at.width, at.height, radius, isPreview = isPreview)
-            val height = if (item.kind == "notifications") ViewGroup.LayoutParams.WRAP_CONTENT else at.height
+            val height = if (item.wrapsContent) ViewGroup.LayoutParams.WRAP_CONTENT else at.height
             val lp = FrameLayout.LayoutParams(at.width, height).apply {
                 leftMargin = at.x
                 topMargin = at.y
@@ -94,6 +94,8 @@ object LockScreenViewBuilder {
         val widthDp = (widthPx / density).toInt()
         val heightDp = (heightPx / density).toInt()
 
+        if (item.kind == "music") return MusicView(ctx, widthPx, heightPx, radiusPx, item.artwork, isPreview)
+
         if (item.kind == "app_widget" && item.appWidgetId > 0) {
             val hostView = WidgetHostBridge.createView(ctx, item.appWidgetId, widthDp, heightDp)
             if (hostView != null) {
@@ -129,8 +131,9 @@ object LockScreenViewBuilder {
         when (item.kind) {
             "clock" -> {
                 val timeClock = TextClock(ctx).apply {
-                    format24Hour = if (item.clockFormat == "12h") "hh:mm" else "HH:mm"
-                    format12Hour = "hh:mm"
+                    // TextClock takes the one which Android's setting asks for, and follows its changes
+                    format12Hour = if (item.hourCycle == "24h") "HH:mm" else "h:mm"
+                    format24Hour = if (item.hourCycle == "12h") "h:mm" else "HH:mm"
                     setTextColor(TEXT_PRIMARY)
                     textSize = 46f
                     typeface = Typeface.create("sans-serif-light", Typeface.BOLD)

@@ -263,8 +263,8 @@ class WidfullAccessibilityService : AccessibilityService() {
             var at = cfg.lockscreen.place(item, dm.widthPixels, dm.heightPixels, dm.density)
             if (list && sensor != null) at = at.without(sensor)
             val (x, y, itemW, itemH) = at
-            // Only as high as its cards, so that touches below them go through
-            val windowH = if (list) WindowManager.LayoutParams.WRAP_CONTENT else itemH
+            // Only as high as what it shows, so that touches elsewhere go through
+            val windowH = if (item.wrapsContent) WindowManager.LayoutParams.WRAP_CONTENT else itemH
 
             val touchesSensor = sensor?.touches(x, y, itemW, itemH) == true
             val touchable = item.kind != "clock" &&

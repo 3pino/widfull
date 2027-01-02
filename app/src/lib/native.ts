@@ -4,6 +4,7 @@ import {
   createDefaultConfig,
   normalizeConfig,
   type ActionId,
+  type AppShortcut,
   type InstalledApp,
   type SensorSpot,
   type WidfullConfig,
@@ -18,6 +19,11 @@ const DESKTOP_MOCK_APPS: InstalledApp[] = [
   { label: 'カメラ', packageName: 'com.google.android.GoogleCamera', activityName: '' },
   { label: 'メモ', packageName: 'com.google.android.keep', activityName: '' },
   { label: '設定', packageName: 'com.android.settings', activityName: '' },
+];
+
+const DESKTOP_MOCK_SHORTCUTS: AppShortcut[] = [
+  { packageName: 'com.android.chrome', id: 'new-tab', label: '新しいタブ', appLabel: 'Chrome' },
+  { packageName: 'com.google.android.deskclock', id: 'timer', label: 'タイマーを作成', appLabel: '時計' },
 ];
 
 function readDesktopConfig(): WidfullConfig {
@@ -100,6 +106,13 @@ export const native = {
     if (!isAndroid) return DESKTOP_MOCK_APPS;
     const res = await invoke<{ apps: InstalledApp[] }>('plugin:widfull|installed_apps');
     return res.apps;
+  },
+
+  /** The shortcuts of all apps. Rejects with Shizuku's state as `code` when it cannot be used. */
+  async shortcuts(): Promise<AppShortcut[]> {
+    if (!isAndroid) return DESKTOP_MOCK_SHORTCUTS;
+    const res = await invoke<{ shortcuts: AppShortcut[] }>('plugin:widfull|shortcuts');
+    return res.shortcuts;
   },
 
   async bindAppWidget(): Promise<BoundWidgetResult> {

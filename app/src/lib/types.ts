@@ -3,9 +3,11 @@ export type SurfaceId = 'lockscreen' | 'shade' | 'launcher';
 export type LockItemKind =
   | 'clock'
   | 'notifications'
+  | 'music'
   | 'camera'
   | 'action'
   | 'app'
+  | 'shortcut'
   | 'app_widget'
   | 'fingerprint'
   | 'dismiss';
@@ -18,6 +20,9 @@ export type ActionId =
   | 'ringer'
   | 'volume_up'
   | 'volume_down'
+  | 'media_prev'
+  | 'media_play_pause'
+  | 'media_next'
   | 'screenshot'
   | 'lock_now'
   | 'expand_shade'
@@ -34,7 +39,7 @@ export interface LockItem {
   row: number;
   colSpan: number;
   rowSpan: number;
-  /** Package name for `app` items. */
+  /** Package name for `app` and `shortcut` items. */
   packageName?: string;
   /** Optional activity class name for `app` items. */
   activityName?: string;
@@ -44,8 +49,29 @@ export interface LockItem {
   appWidgetId?: number;
   /** The widget's label, not the provider's component name. */
   widgetProvider?: string;
-  clockFormat?: '24h' | '12h';
+  /** Which of the app's shortcuts, for `shortcut` items. */
+  shortcutId?: string;
+  /** Of `clock` items. Absent follows Android's setting. */
+  hourCycle?: HourCycle;
+  /** Where `music` items put the picture of what is playing. */
+  artwork?: Artwork;
 }
+
+export type HourCycle = '12h' | '24h';
+
+export type Artwork = 'small' | 'background' | 'none';
+
+export const HOUR_CYCLES: { value: HourCycle | ''; label: string }[] = [
+  { value: '', label: 'デバイスの設定' },
+  { value: '12h', label: '12時間' },
+  { value: '24h', label: '24時間' },
+];
+
+export const ARTWORKS: { value: Artwork; label: string }[] = [
+  { value: 'small', label: '小さく' },
+  { value: 'background', label: '背景' },
+  { value: 'none', label: 'なし' },
+];
 
 /**
  * Where this device's fingerprint sensor under the screen is, as fractions of the whole panel in its natural
@@ -86,7 +112,6 @@ export interface WidfullConfig {
   enabled: boolean;
   overlayMode: OverlayMode;
   backgroundDim: number;
-  showStatusBar: boolean;
   dismissOnAction: boolean;
   dismissOnVolumeKey: boolean;
   dismissOnPowerCycle: boolean;
@@ -124,6 +149,15 @@ export interface InstalledApp {
   icon?: string;
 }
 
+export interface AppShortcut {
+  packageName: string;
+  id: string;
+  label: string;
+  appLabel: string;
+  /** As a base64 PNG. */
+  icon?: string;
+}
+
 export interface ActionOption {
   id: ActionId;
   label: string;
@@ -137,6 +171,9 @@ export const ACTION_CATALOG: ActionOption[] = [
   { id: 'dnd', label: '通知オフ (DND)', description: 'サイレントモードを切り替える' },
   { id: 'volume_up', label: '音量 +', description: 'メディア音量を上げる' },
   { id: 'volume_down', label: '音量 -', description: 'メディア音量を下げる' },
+  { id: 'media_prev', label: '前の曲', description: '前の曲に戻る' },
+  { id: 'media_play_pause', label: '再生・一時停止', description: '再生と一時停止を切り替える' },
+  { id: 'media_next', label: '次の曲', description: '次の曲に進む' },
   { id: 'wifi', label: 'Wi-Fi', description: 'Wi-Fi のオン/オフを切り替える', needsShizuku: true },
   { id: 'bluetooth', label: 'Bluetooth', description: 'Bluetooth を切り替える', needsShizuku: true },
   { id: 'screenshot', label: 'スクリーンショット', description: 'ユーザー補助経由でスクリーンショットを撮る' },
@@ -149,9 +186,11 @@ export const ACTION_CATALOG: ActionOption[] = [
 export const KIND_LABELS: Record<LockItemKind, string> = {
   clock: '時計・日付',
   notifications: '通知リスト',
+  music: '音楽',
   camera: 'カメラ',
   action: 'アクション / トグル',
   app: 'アプリ',
+  shortcut: 'ショートカット',
   app_widget: 'Android ウィジェット',
   fingerprint: '指紋アイコン',
   dismiss: 'オーバーレイを閉じる',
@@ -180,7 +219,6 @@ export function createDefaultConfig(): WidfullConfig {
     enabled: false,
     overlayMode: 'accessibility',
     backgroundDim: 100,
-    showStatusBar: true,
     dismissOnAction: true,
     dismissOnVolumeKey: true,
     dismissOnPowerCycle: true,
@@ -207,7 +245,6 @@ export function createDefaultConfig(): WidfullConfig {
           row: 0,
           colSpan: 4,
           rowSpan: 2,
-          clockFormat: '24h',
         },
         {
           id: 'notifs-1',
@@ -314,7 +351,6 @@ export function normalizeConfig(raw: SavedConfig | null | undefined): WidfullCon
     enabled: Boolean(raw.enabled),
     overlayMode: raw.overlayMode === 'activity' ? 'activity' : 'accessibility',
     backgroundDim: clampInt(raw.backgroundDim ?? base.backgroundDim, 0, 100),
-    showStatusBar: raw.showStatusBar ?? base.showStatusBar,
     dismissOnAction: raw.dismissOnAction ?? base.dismissOnAction,
     dismissOnVolumeKey: raw.dismissOnVolumeKey ?? base.dismissOnVolumeKey,
     dismissOnPowerCycle: raw.dismissOnPowerCycle ?? base.dismissOnPowerCycle,
