@@ -3,17 +3,25 @@
   import Button from '@3pino/ui-kit-web/Button.svelte';
   import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import Modal from '@3pino/ui-kit-web/Modal.svelte';
+  import SegmentedButton from '@3pino/ui-kit-web/SegmentedButton.svelte';
   import TextInput from '@3pino/ui-kit-web/TextInput.svelte';
   import type { Area } from '../lib/grid';
   import { native } from '../lib/native';
   import { store } from '../lib/store.svelte';
   import {
     ACTION_CATALOG,
+    ARTWORKS,
     createItemId,
+    HOUR_CYCLES,
     KIND_LABELS,
     normalizeItem,
+    SHIZUKU_TEXT,
     type ActionId,
+    type AppShortcut,
+    type Artwork,
+    type HourCycle,
     type InstalledApp,
+    type ShizukuState,
     type LockItem,
     type LockItemKind,
   } from '../lib/types';
@@ -48,21 +56,41 @@
   let shellCommand = $state(init?.shellCommand ?? '');
   let appWidgetId = $state<number | undefined>(init?.appWidgetId);
   let widgetProvider = $state(init?.widgetProvider ?? '');
+  let shortcut = $state(
+    init?.kind === 'shortcut' ? { packageName: init.packageName ?? '', id: init.shortcutId ?? '' } : null,
+  );
+  let hourCycle = $state<HourCycle | ''>(init?.hourCycle ?? '');
+  let artwork = $state<Artwork>(init?.artwork ?? 'small');
   let appQuery = $state('');
   let loadingApps = $state(false);
+  /** Null until they are read */
+  let shortcuts = $state.raw<AppShortcut[] | null>(null);
+  /** Why they cannot be read */
+  let shortcutError = $state('');
 
-  const filteredApps = $derived.by(() => {
+  /** Whether one of the [names] has what is typed into the search field */
+  function found(...names: string[]) {
     const q = appQuery.trim().toLowerCase();
-    const list = store.apps;
-    if (!q) return list.slice(0, 40);
-    return list
-      .filter((a) => a.label.toLowerCase().includes(q) || a.packageName.toLowerCase().includes(q))
-      .slice(0, 40);
-  });
+    return names.some((name) => name.toLowerCase().includes(q));
+  }
+  const filteredApps = $derived(store.apps.filter((a) => found(a.label, a.packageName)));
+  const filteredShortcuts = $derived(shortcuts?.filter((s) => found(s.label, s.appLabel, s.packageName)) ?? []);
 
   onMount(() => {
     if (kind === 'app') void ensureApps();
+    if (kind === 'shortcut') void loadShortcuts();
   });
+
+  // Read each time the dialog shows them: apps add and remove their shortcuts as they are used
+  async function loadShortcuts() {
+    shortcutError = '';
+    try {
+      shortcuts = await native.shortcuts();
+    } catch (e) {
+      const state = (e as { code?: string }).code as ShizukuState | undefined;
+      shortcutError = (state && SHIZUKU_TEXT[state]) || errorText(e);
+    }
+  }
 
   async function ensureApps() {
     if (store.apps.length > 0) return;
@@ -80,12 +108,18 @@
     kind = next;
     if (isNew) label = next === 'dismiss' ? '閉じる' : KIND_LABELS[next];
     if (next === 'app') void ensureApps();
+    if (next === 'shortcut' && !shortcuts) void loadShortcuts();
   }
 
   function pickApp(app: InstalledApp) {
     packageName = app.packageName;
     activityName = app.activityName;
     label = app.label;
+  }
+
+  function pickShortcut(picked: AppShortcut) {
+    shortcut = { packageName: picked.packageName, id: picked.id };
+    label = picked.label;
   }
 
   function pickAction(id: ActionId) {
@@ -112,6 +146,10 @@
       ui.toast('起動するアプリを選択してください', 'error');
       return;
     }
+    if (kind === 'shortcut' && !shortcut?.id) {
+      ui.toast('ショートカットを選択してください', 'error');
+      return;
+    }
     if (kind === 'app_widget' && !appWidgetId) {
       ui.toast('Android ウィジェットを選択してください', 'error');
       return;
@@ -125,8 +163,11 @@
         row: area.row,
         colSpan: area.colSpan,
         rowSpan: area.rowSpan,
-        packageName: kind === 'app' ? packageName.trim() : undefined,
+        packageName: kind === 'app' ? packageName.trim() : kind === 'shortcut' ? shortcut?.packageName : undefined,
         activityName: kind === 'app' ? activityName.trim() : undefined,
+        shortcutId: kind === 'shortcut' ? shortcut?.id : undefined,
+        hourCycle: kind === 'clock' ? hourCycle || undefined : undefined,
+        artwork: kind === 'music' ? artwork : undefined,
         actionId: kind === 'action' ? actionId : undefined,
         shellCommand: kind === 'action' && actionId === 'shizuku_cmd' ? shellCommand : undefined,
         appWidgetId: kind === 'app_widget' ? appWidgetId : undefined,
@@ -138,6 +179,20 @@
     onsave(built);
   }
 </script>
+
+{#snippet pick(icon: string | undefined, name: string, note: string, selected: boolean, onpick: () => void)}
+  <button type="button" class="app-pick-btn" class:selected onclick={onpick}>
+    {#if icon}
+      <img class="app-pick-icon" src="data:image/png;base64,{icon}" alt="" />
+    {:else}
+      <span class="app-pick-icon"></span>
+    {/if}
+    <span class="app-pick-name">
+      <span>{name}</span>
+      <span class="small muted">{note}</span>
+    </span>
+  </button>
+{/snippet}
 
 <Modal title={isNew ? 'アイテムを追加' : 'アイテムを編集'} {onclose} width={480}>
   <div class="field">
@@ -159,7 +214,41 @@
     <TextInput id="item-label" bind:value={label} placeholder="ラベル名" />
   </div>
 
-  {#if kind === 'app'}
+  {#if kind === 'clock'}
+    <div class="field">
+      <span class="small muted">時刻の表示</span>
+      <SegmentedButton label="時刻の表示" bind:value={hourCycle} options={HOUR_CYCLES} />
+    </div>
+  {:else if kind === 'music'}
+    <div class="field">
+      <span class="small muted">画像</span>
+      <SegmentedButton label="画像" bind:value={artwork} options={ARTWORKS} />
+    </div>
+  {:else if kind === 'shortcut'}
+    <div class="field">
+      <label class="small muted" for="shortcut-search">ショートカット選択</label>
+      <TextInput id="shortcut-search" bind:value={appQuery} placeholder="名前やアプリ名で検索" />
+      <div class="scroll app-list">
+        {#if shortcutError}
+          <p class="small muted">{shortcutError}</p>
+        {:else if !shortcuts}
+          <Loader center label="ショートカットを読み込み中" />
+        {:else if filteredShortcuts.length === 0}
+          <p class="small muted">見つかりません</p>
+        {:else}
+          {#each filteredShortcuts as s (s.packageName + ':' + s.id)}
+            {@render pick(
+              s.icon,
+              s.label,
+              s.appLabel,
+              shortcut?.packageName === s.packageName && shortcut.id === s.id,
+              () => pickShortcut(s),
+            )}
+          {/each}
+        {/if}
+      </div>
+    </div>
+  {:else if kind === 'app'}
     <div class="field">
       <label class="small muted" for="app-search">アプリ選択</label>
       <TextInput id="app-search" bind:value={appQuery} placeholder="アプリ名やパッケージ名で検索" />
@@ -170,22 +259,7 @@
           <p class="small muted">見つかりません</p>
         {:else}
           {#each filteredApps as app (app.packageName + ':' + app.activityName)}
-            <button
-              type="button"
-              class="app-pick-btn"
-              class:selected={packageName === app.packageName}
-              onclick={() => pickApp(app)}
-            >
-              {#if app.icon}
-                <img class="app-pick-icon" src="data:image/png;base64,{app.icon}" alt="" />
-              {:else}
-                <span class="app-pick-icon"></span>
-              {/if}
-              <span class="app-pick-name">
-                <span>{app.label}</span>
-                <span class="small muted">{app.packageName}</span>
-              </span>
-            </button>
+            {@render pick(app.icon, app.label, app.packageName, packageName === app.packageName, () => pickApp(app))}
           {/each}
         {/if}
       </div>

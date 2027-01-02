@@ -7,6 +7,7 @@ permissions = [
   "allow-get-config",
   "allow-set-config",
   "allow-installed-apps",
+  "allow-shortcuts",
   "allow-bind-app-widget",
   "allow-remove-app-widget",
   "allow-test-lockscreen-preview",

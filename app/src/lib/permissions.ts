@@ -28,11 +28,11 @@ export function neededPermissions(config: WidfullConfig, sdk: number): NamedSett
   const uses = (ids: ActionId[]) => actions.some((id) => ids.includes(id));
   return [
     ...(config.enabled ? [ACCESSIBILITY, OVERLAY] : []),
-    ...(has('notifications') ? [NOTIFICATION_LISTENER] : []),
+    ...(has('notifications') || has('music') ? [NOTIFICATION_LISTENER] : []),
     ...(config.enabled ? [BATTERY] : []),
     ...(has('camera') || uses(['flashlight']) ? [CAMERA] : []),
     ...(uses(DND_ACTIONS) ? [DND] : []),
-    ...(uses(SHIZUKU_ACTIONS) ? [SHIZUKU] : []),
+    ...(has('shortcut') || uses(SHIZUKU_ACTIONS) ? [SHIZUKU] : []),
     ...(sdk >= 30 ? [ALL_FILES] : []),
   ];
 }

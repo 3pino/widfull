@@ -2,13 +2,9 @@ package dev.widfull.plugin
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
+import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.content.pm.ResolveInfo
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.os.Build
-import android.util.Base64
 import android.util.Log
 import android.view.Surface
 import androidx.activity.result.ActivityResult
@@ -21,11 +17,8 @@ import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import dev.threepino.shizuku.ShizukuShell
-import java.io.ByteArrayOutputStream
+import org.json.JSONArray
 import java.util.concurrent.Executors
-
-/** The app list shows icons at 32dp: sharp on a 3x screen. */
-private const val ICON_PX = 96
 
 @InvokeArg
 class SetConfigArgs {
@@ -193,7 +186,7 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
                     obj.put("label", info.loadLabel(pm).toString())
                     obj.put("packageName", pkg)
                     obj.put("activityName", cls)
-                    iconPng(info, pm)?.let { obj.put("icon", it) }
+                    runCatching { info.loadIcon(pm) }.getOrNull()?.let(::iconPng)?.let { obj.put("icon", it) }
                     arr.put(obj)
                 }
             val res = JSObject()
@@ -202,17 +195,53 @@ class WidfullPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
-    /** The launcher icon as a base64 PNG, or null when it cannot be drawn. */
-    private fun iconPng(info: ResolveInfo, pm: PackageManager): String? = runCatching {
-        val bitmap = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
-        val icon = info.loadIcon(pm)
-        icon.setBounds(0, 0, ICON_PX, ICON_PX)
-        icon.draw(Canvas(bitmap))
-        val out = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        bitmap.recycle()
-        Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-    }.getOrNull()
+    /**
+     * `{ shortcuts: [{ packageName, id, label, appLabel, icon? }] }`, in the order of the apps' names. Rejects with
+     * Shizuku's state as the code when it cannot be used.
+     */
+    @Command
+    fun shortcuts(invoke: Invoke) {
+        worker.execute {
+            val ctx = activity.applicationContext
+            val state = ShizukuShell.awaitPermission(ctx)
+            if (state != ShizukuShell.State.READY) {
+                invoke.reject("Shizuku is not ready", state.code)
+                return@execute
+            }
+            runCatching { listShortcuts(ctx) }
+                .onSuccess {
+                    val res = JSObject()
+                    res.put("shortcuts", it)
+                    invoke.resolve(res)
+                }
+                .onFailure {
+                    logDiagWarning("plugin", "cannot list the shortcuts", it)
+                    invoke.reject("ショートカットを読み込めません")
+                }
+        }
+    }
+
+    private fun listShortcuts(ctx: Context): JSArray = Shortcuts.use(ctx) { service ->
+        val pm = ctx.packageManager
+        val found = JSONArray(service.list(Shortcuts.userId))
+        val labels = HashMap<String, String>()
+        val items = (0 until found.length()).map { i ->
+            val item = JSObject(found.getJSONObject(i).toString())
+            val pkg = item.getString("packageName")
+            item.put(
+                "appLabel",
+                labels.getOrPut(pkg) {
+                    runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+                },
+            )
+            service.icon(pkg, item.getString("id"))?.let { item.put("icon", it) }
+            item
+        }
+        val arr = JSArray()
+        // A stable sort keeps each app's own order
+        items.sortedBy { it.getString("appLabel").lowercase() }.forEach { arr.put(it) }
+        arr
+    }
 
     @Command
     fun bindAppWidget(invoke: Invoke) {

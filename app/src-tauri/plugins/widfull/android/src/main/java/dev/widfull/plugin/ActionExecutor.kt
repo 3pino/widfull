@@ -12,6 +12,7 @@ import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.os.Build
 import android.provider.MediaStore
+import android.view.KeyEvent
 import dev.threepino.shizuku.ShizukuShell
 import java.util.concurrent.Executors
 
@@ -45,12 +46,13 @@ object ActionExecutor {
             dismissIfConfigured(ctx, always = false)
         }
 
-        // Only apps and the fingerprint icon ask for the unlock here. Where an action opens something that needs
+        // Only apps, their shortcuts and the fingerprint icon ask for the unlock here. Where an action opens something that needs
         // it, Android asks by itself.
         when (item.kind) {
             "camera" -> launchSecureCamera(ctx)
             "action" -> runActionAsync(ctx, item.actionId, item.shellCommand) {}
             "app" -> LockScreenActivity.launchUnlockAndApp(ctx, item.packageName, item.activityName)
+            "shortcut" -> UnlockActivity.launchShortcut(ctx, item.packageName, item.shortcutId)
             "fingerprint" -> LockScreenActivity.launchUnlockOnly(ctx)
         }
     }
@@ -142,6 +144,9 @@ object ActionExecutor {
             "dnd" -> toggleDnd(ctx)
             "volume_up" -> adjustVolume(ctx, AudioManager.ADJUST_RAISE)
             "volume_down" -> adjustVolume(ctx, AudioManager.ADJUST_LOWER)
+            "media_play_pause" -> pressMediaKey(ctx, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            "media_prev" -> pressMediaKey(ctx, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            "media_next" -> pressMediaKey(ctx, KeyEvent.KEYCODE_MEDIA_NEXT)
             "wifi" -> toggleViaShizuku(ctx, "cmd wifi set-wifi-enabled", "settings get global wifi_on")
             "bluetooth" -> toggleBluetoothViaShizuku(ctx)
             "screenshot" -> {
@@ -231,6 +236,14 @@ object ActionExecutor {
     private fun adjustVolume(ctx: Context, dir: Int): ShizukuShell.Result {
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         am.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, AudioManager.FLAG_SHOW_UI)
+        return ShizukuShell.Result(0, "ok")
+    }
+
+    /** As a headset's button: Android gives it to the player in use, and it needs no permission. */
+    private fun pressMediaKey(ctx: Context, key: Int): ShizukuShell.Result {
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
         return ShizukuShell.Result(0, "ok")
     }
 

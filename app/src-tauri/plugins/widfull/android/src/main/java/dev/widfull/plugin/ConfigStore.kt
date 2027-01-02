@@ -45,8 +45,16 @@ data class LockItem(
     val shellCommand: String = "",
     val appWidgetId: Int = -1,
     val widgetProvider: String = "",
-    val clockFormat: String = "24h",
-)
+    /** `app` items name the app with [packageName], and `shortcut` items also the shortcut of it. */
+    val shortcutId: String = "",
+    /** Of `clock` items: "12h" or "24h". Empty follows Android's setting. */
+    val hourCycle: String = "",
+    /** Of `music` items: where the picture of what is playing goes, "small", "background" or "none". */
+    val artwork: String = "small",
+) {
+    /** The list is only as high as its cards, and the music card is there only while something plays. */
+    val wrapsContent get() = kind == "notifications" || kind == "music"
+}
 
 data class SurfaceLayout(
     val columns: Int = 4,
@@ -65,7 +73,6 @@ data class WidfullConfig(
     val enabled: Boolean = false,
     val overlayMode: String = "accessibility",
     val backgroundDim: Int = 100,
-    val showStatusBar: Boolean = true,
     val dismissOnAction: Boolean = true,
     val dismissOnVolumeKey: Boolean = true,
     val dismissOnPowerCycle: Boolean = true,
@@ -85,7 +92,7 @@ fun defaultLockscreenLayout(): SurfaceLayout = SurfaceLayout(
     columns = 4,
     rows = 8,
     items = listOf(
-        LockItem("clock-1", "clock", "時計", 0, 0, 4, 2, clockFormat = "24h"),
+        LockItem("clock-1", "clock", "時計", 0, 0, 4, 2),
         LockItem("notifs-1", "notifications", "通知", 0, 2, 4, 3),
         LockItem("dismiss-1", "dismiss", "閉じる", 1, 5, 2, 1),
         LockItem("fingerprint-1", "fingerprint", "指紋", 1, 6, 2, 1),
@@ -173,7 +180,6 @@ object ConfigStore {
                 Item("enabled"),
                 Item("overlayMode", valid = { it == "accessibility" || it == "activity" }),
                 Item("backgroundDim", valid = { it is Number && it.toInt() in 0..100 }),
-                Item("showStatusBar"),
                 Item("dismissOnAction"),
                 Item("dismissOnVolumeKey"),
                 Item("dismissOnPowerCycle"),
@@ -360,7 +366,6 @@ object ConfigStore {
             enabled = obj.optBoolean("enabled", false),
             overlayMode = if (mode == "activity") "activity" else "accessibility",
             backgroundDim = obj.optInt("backgroundDim", 100).coerceIn(0, 100),
-            showStatusBar = obj.optBoolean("showStatusBar", true),
             dismissOnAction = obj.optBoolean("dismissOnAction", true),
             dismissOnVolumeKey = obj.optBoolean("dismissOnVolumeKey", true),
             dismissOnPowerCycle = obj.optBoolean("dismissOnPowerCycle", true),
@@ -404,7 +409,9 @@ object ConfigStore {
                     shellCommand = it.optString("shellCommand", ""),
                     appWidgetId = if (it.has("appWidgetId") && !it.isNull("appWidgetId")) it.optInt("appWidgetId", -1) else -1,
                     widgetProvider = it.optString("widgetProvider", ""),
-                    clockFormat = it.optString("clockFormat", "24h"),
+                    shortcutId = it.optString("shortcutId", ""),
+                    hourCycle = hourCycle(it),
+                    artwork = it.optString("artwork", "").takeIf { a -> a in ARTWORKS } ?: "small",
                 ),
             )
         }
@@ -422,6 +429,18 @@ object ConfigStore {
         )
     }
 
+    private val ARTWORKS = setOf("small", "background", "none")
+
+    /**
+     * Versions up to 0.0.9 saved `clockFormat` "24h" in every item without a way to choose it, so only "12h",
+     * which the user wrote into the file, is a choice.
+     */
+    private fun hourCycle(item: JSONObject): String {
+        val saved = item.optString("hourCycle", "")
+        if (saved == "12h" || saved == "24h") return saved
+        return if (item.optString("clockFormat", "") == "12h") "12h" else ""
+    }
+
     /** Older versions saved the kind's default name, which had a note about the lock, as the item's name. */
     private fun withoutUnlockNote(label: String) = when (label) {
         "アプリ（要解除）" -> "アプリ"
@@ -436,7 +455,6 @@ object ConfigStore {
         root.put("enabled", cfg.enabled)
         root.put("overlayMode", cfg.overlayMode)
         root.put("backgroundDim", cfg.backgroundDim)
-        root.put("showStatusBar", cfg.showStatusBar)
         root.put("dismissOnAction", cfg.dismissOnAction)
         root.put("dismissOnVolumeKey", cfg.dismissOnVolumeKey)
         root.put("dismissOnPowerCycle", cfg.dismissOnPowerCycle)
@@ -466,7 +484,9 @@ object ConfigStore {
                 .put("row", it.row)
                 .put("colSpan", it.colSpan)
                 .put("rowSpan", it.rowSpan)
-                .put("clockFormat", it.clockFormat)
+            if (it.hourCycle.isNotEmpty()) itemObj.put("hourCycle", it.hourCycle)
+            if (it.kind == "music") itemObj.put("artwork", it.artwork)
+            if (it.shortcutId.isNotEmpty()) itemObj.put("shortcutId", it.shortcutId)
             if (it.packageName.isNotEmpty()) itemObj.put("packageName", it.packageName)
             if (it.activityName.isNotEmpty()) itemObj.put("activityName", it.activityName)
             if (it.actionId.isNotEmpty()) itemObj.put("actionId", it.actionId)

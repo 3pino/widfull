@@ -266,6 +266,33 @@ class ConfigStoreTest {
     }
 
     @Test
+    fun takesTheClockFormatOfOlderVersionsOnlyWhenItWasChosen() {
+        val items = listOf(
+            """{"kind":"clock","clockFormat":"24h"}""",
+            """{"kind":"clock","clockFormat":"12h"}""",
+            """{"kind":"clock","hourCycle":"24h"}""",
+        ).joinToString(",")
+
+        val parsed = ConfigStore.parse("""{"lockscreen":{"items":[$items]}}""")
+
+        assertEquals(listOf("", "12h", "24h"), parsed.lockscreen.items.map { it.hourCycle })
+        assertFalse(ConfigStore.toJson(parsed).toString().contains("clockFormat"))
+    }
+
+    @Test
+    fun keepsWhatShortcutAndMusicItemsChoose() {
+        val items = listOf(
+            LockItem("s", "shortcut", "新しいタブ", 0, 0, 1, 1, packageName = "com.android.chrome", shortcutId = "new-tab"),
+            LockItem("m", "music", "音楽", 0, 1, 4, 2, artwork = "background"),
+        )
+        val written = ConfigStore.toJson(WidfullConfig(lockscreen = SurfaceLayout(items = items))).toString()
+
+        assertEquals(items, ConfigStore.parse(written).lockscreen.items)
+        val unknown = """{"lockscreen":{"items":[{"kind":"music","artwork":"huge"}]}}"""
+        assertEquals("small", ConfigStore.parse(unknown).lockscreen.items.single().artwork)
+    }
+
+    @Test
     fun keepsTheLengthsOfTheGridAndHasNoUpperLimits() {
         val old = ConfigStore.parse("""{"lockscreen":{"columns":4,"rows":8,"items":[]}}""").lockscreen
         assertEquals(SurfaceLayout(), old)

@@ -1,19 +1,16 @@
 package dev.widfull.plugin
 
 import android.annotation.SuppressLint
-import android.app.KeyguardManager
 import android.app.Notification
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Icon
-import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import android.text.TextUtils
 import android.view.Gravity
@@ -22,7 +19,6 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -104,21 +100,14 @@ class NotificationListView(
     }
 
     private fun entries(): List<Entry> {
-        val resolver = context.contentResolver
-        // On when it cannot be read is the safe side for hiding, not for showing nothing
-        val show = runCatching { Settings.Secure.getInt(resolver, "lock_screen_show_notifications", 1) != 0 }.getOrDefault(true)
-        val content = runCatching { Settings.Secure.getInt(resolver, "lock_screen_allow_private_notifications", 1) != 0 }
-            .getOrDefault(false)
-        val silent = runCatching { Settings.Secure.getInt(resolver, "lock_screen_show_silent_notifications", 1) != 0 }
-            .getOrDefault(true)
-        val secure = context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure != false
+        val settings = LockContentSettings(context)
         return WidfullNotificationListener.active().mapNotNull { active ->
             val notification = active.sbn.notification
             // The preview is on the unlocked device
             val shown = when {
                 isPreview -> Shown.FULL
-                active.silent && !silent -> Shown.NOT
-                else -> lockScreenShown(notification.visibility, active.userVisibility, show, content, secure)
+                active.silent && !settings.silent -> Shown.NOT
+                else -> settings.shown(notification.visibility, active.userVisibility)
             }
             when (shown) {
                 Shown.NOT -> null
@@ -171,7 +160,7 @@ class NotificationListView(
         if (!group && !first.hidden && messaging == null) {
             picture(first.content.getLargeIcon())?.let {
                 val size = if (isOpen) 48 else 40
-                val image = rounded(it, dp(10).toFloat())
+                val image = roundedPicture(context, it, dp(10).toFloat())
                 row.addView(image, LinearLayout.LayoutParams(dp(size), dp(size)).apply { marginStart = dp(8) })
             }
         }
@@ -254,7 +243,7 @@ class NotificationListView(
     private fun unlockFor(sbn: StatusBarNotification, action: Int) {
         // The overlay would cover the unlock screen
         if (!isPreview) ActionExecutor.dismissIfConfigured(context, always = true)
-        NotificationActivity.launch(context, sbn.key, sbn.packageName, action)
+        UnlockActivity.launch(context, sbn.key, sbn.packageName, action)
     }
 
     private class Messages(val title: String, val last: String, val all: String)
@@ -348,23 +337,12 @@ class NotificationListView(
         if (sender == null) return circle(dp(8))
         return FrameLayout(context).apply {
             clipChildren = false
-            addView(rounded(sender, dp(18).toFloat()), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(roundedPicture(context, sender, dp(18).toFloat()), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(circle(dp(3)), FrameLayout.LayoutParams(dp(16), dp(16), Gravity.BOTTOM or Gravity.END))
         }
     }
 
     private fun picture(icon: Icon?): Drawable? = runCatching { icon?.loadDrawable(context) }.getOrNull()
-
-    private fun rounded(picture: Drawable, corner: Float) = ImageView(context).apply {
-        setImageDrawable(picture)
-        scaleType = ImageView.ScaleType.CENTER_CROP
-        outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, corner)
-            }
-        }
-        clipToOutline = true
-    }
 
     private fun chevron(count: Int, up: Boolean, toggle: () -> Unit): View {
         val pill = LinearLayout(context).apply {

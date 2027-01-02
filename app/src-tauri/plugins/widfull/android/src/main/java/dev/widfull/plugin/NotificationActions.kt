@@ -94,5 +94,5 @@ object NotificationActions {
         } else {
             intent.send(ctx, 0, filled)
         }
-    }.onFailure { logDiagWarning("action", "cannot send the notification's intent", it) }.isSuccess
+    }.onFailure { logDiagWarning("action", "cannot send an intent", it) }.isSuccess
 }

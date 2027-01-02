@@ -3,6 +3,7 @@ const COMMANDS: &[&str] = &[
     "get_config",
     "set_config",
     "installed_apps",
+    "shortcuts",
     "bind_app_widget",
     "remove_app_widget",
     "test_lockscreen_preview",
