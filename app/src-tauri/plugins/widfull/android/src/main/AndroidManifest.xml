@@ -33,7 +33,6 @@
             android:name="dev.widfull.plugin.UnlockActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:showWhenLocked="true"
             android:taskAffinity=""
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />

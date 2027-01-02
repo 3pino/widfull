@@ -42,18 +42,20 @@ object ActionExecutor {
             return
         }
 
+        // Only apps, their shortcuts and the fingerprint icon ask for the unlock here. Where an action opens something that
+        // needs it, Android asks by itself.
+        val unlocks = item.kind == "app" || item.kind == "shortcut" || item.kind == "fingerprint"
         if (!isPreview) {
-            dismissIfConfigured(ctx, always = false)
+            // The overlay would cover the unlock screen
+            dismissIfConfigured(ctx, always = unlocks)
         }
 
-        // Only apps, their shortcuts and the fingerprint icon ask for the unlock here. Where an action opens something that needs
-        // it, Android asks by itself.
         when (item.kind) {
             "camera" -> launchSecureCamera(ctx)
             "action" -> runActionAsync(ctx, item.actionId, item.shellCommand) {}
-            "app" -> LockScreenActivity.launchUnlockAndApp(ctx, item.packageName, item.activityName)
+            "app" -> UnlockActivity.launchApp(ctx, item.packageName, item.activityName)
             "shortcut" -> UnlockActivity.launchShortcut(ctx, item.packageName, item.shortcutId)
-            "fingerprint" -> LockScreenActivity.launchUnlockOnly(ctx)
+            "fingerprint" -> UnlockActivity.launchUnlock(ctx)
         }
     }
 

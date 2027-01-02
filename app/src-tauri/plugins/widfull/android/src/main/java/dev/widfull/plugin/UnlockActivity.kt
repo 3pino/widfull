@@ -4,23 +4,24 @@ import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.view.WindowManager
 import android.widget.Toast
 import dev.threepino.shizuku.ShizukuShell
 import java.util.concurrent.CompletableFuture
 
 /**
- * Unlocks, then does what was tapped on a notification, on what is playing, or on a shortcut. Apart from
- * [LockScreenActivity] because it is see-through and in a task of its own: the reply box then stands over what the
- * unlock shows, not over Widfull's settings.
+ * Unlocks, then does what was tapped: an app, a shortcut, a notification, what is playing, or nothing more.
+ *
+ * Not shown over the lock screen, unlike [LockScreenActivity]: a screen which comes over it cancels the unlock which
+ * is being asked for. It is see-through and in a task of its own, so that the reply box stands over what the unlock
+ * shows, not over Widfull's settings.
  */
 class UnlockActivity : Activity() {
     companion object {
         private const val EXTRA_KEY = "key"
         private const val EXTRA_PKG = "pkg"
         private const val EXTRA_BUTTON = "button"
+        private const val EXTRA_APP = "app"
         private const val EXTRA_SHORTCUT = "shortcut"
         private const val EXTRA_PLAYER = "player"
 
@@ -30,6 +31,12 @@ class UnlockActivity : Activity() {
                 putExtra(EXTRA_KEY, key)
                 putExtra(EXTRA_BUTTON, button)
             }
+
+        /** Unlocks and does nothing more, as the fingerprint item does. */
+        fun launchUnlock(ctx: Context) = start(ctx, "") {}
+
+        fun launchApp(ctx: Context, packageName: String, activityName: String) =
+            start(ctx, packageName) { putExtra(EXTRA_APP, activityName) }
 
         fun launchShortcut(ctx: Context, packageName: String, id: String) =
             start(ctx, packageName) { putExtra(EXTRA_SHORTCUT, id) }
@@ -51,24 +58,27 @@ class UnlockActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-        } else {
-            @Suppress("DEPRECATION")
-            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
-        }
+        ActionExecutor.dismissKeyguardAndRun(this, onUnlocked = asked(), onCancel = { finish() })
+    }
+
+    /** What was tapped, to do once unlocked. */
+    private fun asked(): () -> Unit {
         val pkg = intent.getStringExtra(EXTRA_PKG).orEmpty()
+        val app = intent.getStringExtra(EXTRA_APP)
         val shortcut = intent.getStringExtra(EXTRA_SHORTCUT)
-        val then: () -> Unit = when {
+        val key = intent.getStringExtra(EXTRA_KEY)
+        return when {
+            app != null -> ({
+                ActionExecutor.launchApp(this, pkg, app)
+                finish()
+            })
             shortcut != null -> openingShortcut(pkg, shortcut)
             intent.hasExtra(EXTRA_PLAYER) -> ({ openPlayer(pkg) })
-            else -> {
-                val key = intent.getStringExtra(EXTRA_KEY).orEmpty()
-                val button = intent.getIntExtra(EXTRA_BUTTON, -1)
-                ({ NotificationActions.run(this, key, pkg, button) { finish() } })
-            }
+            key != null -> ({
+                NotificationActions.run(this, key, pkg, intent.getIntExtra(EXTRA_BUTTON, -1)) { finish() }
+            })
+            else -> ({ finish() })
         }
-        ActionExecutor.dismissKeyguardAndRun(this, onUnlocked = then, onCancel = { finish() })
     }
 
     private fun openPlayer(packageName: String) {

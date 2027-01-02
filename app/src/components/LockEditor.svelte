@@ -130,7 +130,7 @@
   <Section title="オーバーレイの動作">
     <SettingRow
       name="操作後にオーバーレイを閉じる"
-      description="アプリ・カメラ・アクション・ウィジェットの操作後にロック画面オーバーレイを閉じます"
+      description="カメラ・アクション・ウィジェットの操作後にロック画面オーバーレイを閉じます"
     >
       {#snippet control()}
         <Toggle
